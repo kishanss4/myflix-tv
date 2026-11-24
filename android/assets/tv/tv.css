@@ -1,0 +1,94 @@
+/* NetOut TV layer styles — injected by the Android app right after <head>. */
+
+/* No scrollbars or tap flashes on a TV. */
+html.tv-app, html.tv-app body { scrollbar-width: none !important; }
+html.tv-app ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+html.tv-app * { -webkit-tap-highlight-color: transparent !important; }
+
+/* Blur behind glass panels is very expensive on TV-box GPUs: use flat translucency instead. */
+html.tv-app *, html.tv-app *::before, html.tv-app *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* The site's "Install the app" sheet is pointless inside the app. */
+html.tv-app #phModal, html.tv-app .ph-overlay { display: none !important; }
+
+/* Row arrow buttons are replaced by D-pad scrolling. */
+html.tv-app .scroll-button, html.tv-app .scroll-button-scrims { display: none !important; }
+
+/* ---------- Focus ring ----------
+   The ring is ONE overlay element (.tv-ring) positioned by tv.js over the focused item, so it is
+   never clipped by scrolling rows or painted over by card images. The item itself only gets a lift. */
+.tv-ring {
+  position: fixed; left: 0; top: 0; width: 0; height: 0;
+  z-index: 2147483000; pointer-events: none; opacity: 0;
+  border: 3px solid #fff; border-radius: 8px;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, .55), 0 10px 28px rgba(0, 0, 0, .55);
+  transition: transform .2s cubic-bezier(.2,.75,.25,1), width .2s cubic-bezier(.2,.75,.25,1), height .2s cubic-bezier(.2,.75,.25,1), opacity .15s linear;
+  will-change: transform;
+}
+html.tv-app .tvf { outline: none !important; }
+html.tv-app .tvf.tvf-in { filter: brightness(1.12); }
+html.tv-app button.tvf:not(.tvf-in),
+html.tv-app a.tvf:not(.tvf-in),
+html.tv-app [role="button"].tvf:not(.tvf-in) { transform: scale(1.05); transition: transform .13s ease-out; }
+html.tv-app input.tvf, html.tv-app textarea.tvf, html.tv-app select.tvf { transform: none !important; }
+
+/* Pointer mode: the pointer is the focus. */
+html.tv-cursor .tv-ring { opacity: 0 !important; }
+html.tv-cursor .tvf { transform: none !important; filter: none !important; }
+
+/* ---------- Select picker ---------- */
+.tv-picker {
+  position: fixed; inset: 0; z-index: 2147483600;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex; align-items: center; justify-content: center;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.tv-picker-list {
+  min-width: 360px; max-width: 70vw; max-height: 72vh; overflow-y: auto;
+  background: #181818; border: 1px solid #333; border-radius: 10px; padding: 10px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.tv-picker-item {
+  color: #ddd; font-size: 20px; padding: 12px 18px; border-radius: 6px; white-space: nowrap;
+}
+.tv-picker-item.on { background: #fff; color: #000; font-weight: 600; }
+
+/* ---------- Player on-screen display (inside player frames) ---------- */
+.tv-osd {
+  position: fixed; top: 7%; left: 50%; transform: translateX(-50%);
+  z-index: 2147483600; pointer-events: none;
+  background: rgba(0, 0, 0, .72); color: #fff; border-radius: 999px;
+  padding: 10px 26px; font: 600 22px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  opacity: 0; transition: opacity .15s linear;
+}
+.tv-osd.on { opacity: 1; }
+
+/* ---------- On-screen TV keyboard ---------- */
+.tv-kbd {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483500;
+  background: rgba(12, 12, 12, .97); border-top: 1px solid #2c2c2c;
+  padding: 14px 18% 12px; box-shadow: 0 -20px 50px rgba(0, 0, 0, .6);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.tv-kbd-text {
+  color: #fff; font-size: 26px; font-weight: 600; min-height: 36px; padding: 2px 6px 10px;
+  border-bottom: 2px solid #e50914; margin-bottom: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tv-kbd-text::after { content: ""; display: inline-block; width: 2px; height: 26px; background: #fff; margin-left: 2px; vertical-align: -4px; animation: tvkb 1s steps(1) infinite; }
+.tv-kbd-text.empty::before { content: "Type to search"; color: #777; font-weight: 400; }
+@keyframes tvkb { 50% { opacity: 0; } }
+.tv-kbd-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.tv-kbd-key {
+  flex: 1; height: 40px; display: flex; align-items: center; justify-content: center;
+  background: #262626; color: #e6e6e6; border-radius: 6px; font-size: 19px; font-weight: 600; text-transform: lowercase;
+}
+.tv-kbd-key.wide { font-size: 15px; text-transform: none; }
+.tv-kbd-key.done { background: #e50914; color: #fff; }
+.tv-kbd-key.on { background: #fff; color: #000; transform: scale(1.06); }
+.tv-kbd-hint { color: #777; font-size: 12px; text-align: center; margin-top: 4px; }
+
+/* Page content hidden behind a full-screen video: not rendered while the video plays. */
+.tv-under { visibility: hidden !important; content-visibility: hidden !important; }

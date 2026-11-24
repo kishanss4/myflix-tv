@@ -1,0 +1,20 @@
+{
+  "name": "netout-tv-tests",
+  "version": "1.1.0",
+  "description": "TV simulator and tests for the NetOut TV app (Playwright + Chrome)",
+  "scripts": {
+    "test:nav": "cd .. && node tools/scenario_nav.mjs",
+    "test:play": "cd .. && node tools/scenario_play.mjs",
+    "test:player": "cd .. && node tools/scenario_player.mjs",
+    "test:switch": "cd .. && node tools/scenario_switch.mjs",
+    "test:keyboard": "cd .. && node tools/scenario_kbd_player.mjs",
+    "test:phone": "cd .. && node tools/phone_test.mjs && node tools/phone_e2e.mjs",
+    "soak": "cd .. && node tools/soak.mjs 8",
+    "bench": "cd .. && node tools/bench.mjs 4"
+  },
+  "type": "module",
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  },
+  "private": true
+}

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>NetOut Remote</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">NETOUT <span>remote</span></div>
+  <div class="status" id="status"><i></i><span>Connecting…</span></div>
+</header>
+
+<main>
+  <!-- Search tab -->
+  <section id="tab-search" class="tab active">
+    <div class="searchbar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
+      <input id="q" type="search" placeholder="Search movies & shows" autocomplete="off" enterkeyhint="search">
+      <button id="clear" class="ghost" aria-label="Clear">✕</button>
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip on" data-f="all">All</button>
+      <button class="chip" data-f="movie">Movies</button>
+      <button class="chip" data-f="tv">Shows</button>
+      <button class="chip tvsearch" id="tvsearch" title="Show these results on the TV">Show on TV ›</button>
+    </div>
+    <h2 id="heading">Trending this week</h2>
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty" hidden>No results.</p>
+  </section>
+
+  <!-- Playing tab -->
+  <section id="tab-player" class="tab">
+    <div class="np-empty" id="np-empty">
+      <div class="np-empty-icon">▶</div>
+      <b>Nothing is playing on the TV</b>
+      <p class="muted">Pick a title in Search and press <b>Play on TV</b>. Playback controls, audio language, subtitles and quality appear here.</p>
+    </div>
+    <div id="np" hidden>
+      <div class="np-title" id="np-title"></div>
+      <input type="range" id="np-seek" min="0" max="100" value="0" step="1">
+      <div class="np-time"><span id="np-cur">0:00</span><span id="np-dur">0:00</span></div>
+      <div class="np-ctrls">
+        <button class="np-btn" id="np-rew" aria-label="Back 10 seconds">⟲<small>10</small></button>
+        <button class="np-btn big" id="np-toggle" aria-label="Play or pause">❚❚</button>
+        <button class="np-btn" id="np-ff" aria-label="Forward 10 seconds">⟳<small>10</small></button>
+      </div>
+      <div class="row3">
+        <button class="pill" data-key="voldown">Vol −</button>
+        <button class="pill" id="np-mute">Mute</button>
+        <button class="pill" data-key="volup">Vol +</button>
+      </div>
+      <div class="np-actions" id="np-actions"></div>
+      <div class="card">
+        <div class="card-h">Audio, subtitles &amp; quality <button class="mini" id="np-load">Refresh</button></div>
+        <div id="np-groups"><p class="muted small">Loading the player's options…</p></div>
+        <p class="muted small">Reading options opens the player's menu on the TV for a moment.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Remote tab -->
+  <section id="tab-remote" class="tab">
+    <div class="now" id="now">—</div>
+    <div class="dpad">
+      <button class="dir up" data-key="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="m12 7 7 8H5z"/></svg></button>
+      <button class="dir left" data-key="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="m7 12 8-7v14z"/></svg></button>
+      <button class="ok" data-key="ok">OK</button>
+      <button class="dir right" data-key="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="m17 12-8 7V5z"/></svg></button>
+      <button class="dir down" data-key="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="m12 17-7-8h14z"/></svg></button>
+    </div>
+    <div class="row3">
+      <button class="pill" data-key="back">‹ Back</button>
+      <button class="pill" data-key="home">Home</button>
+      <button class="pill" data-key="menu">Menu</button>
+    </div>
+    <div class="row3">
+      <button class="pill" data-key="voldown">Vol −</button>
+      <button class="pill" data-key="volmute">Mute TV</button>
+      <button class="pill" data-key="volup">Vol +</button>
+    </div>
+    <div class="row3 media">
+      <button class="pill" data-key="rew" aria-label="Rewind">⏪</button>
+      <button class="pill big" data-key="playpause" aria-label="Play or pause">⏯</button>
+      <button class="pill" data-key="ff" aria-label="Fast forward">⏩</button>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Type on TV</div>
+      <form class="typebox" id="typeform">
+        <input id="typetext" type="text" placeholder="Text for the focused box on TV" autocomplete="off" enterkeyhint="send">
+        <button type="submit">Send</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Touchpad <span class="muted">drag to move the pointer · tap to click · two fingers to scroll</span></div>
+      <div class="pad" id="pad"><span>Touchpad</span></div>
+      <div class="row3">
+        <button class="pill" data-key="pointer" id="ptrbtn">Pointer: Off</button>
+        <button class="pill" id="scrollup">Scroll ▲</button>
+        <button class="pill" id="scrolldn">Scroll ▼</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Settings</div>
+      <label class="toggle"><span>Ad &amp; pop-up blocker</span><input type="checkbox" id="s-adblock"><i></i></label>
+      <label class="toggle"><span>Autoplay trailers <small class="muted">(off = smoother)</small></span><input type="checkbox" id="s-trailers"><i></i></label>
+      <button class="pill wide" id="reload">Reload TV page</button>
+      <p class="muted small" id="blockedinfo"></p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button class="tabbtn active" data-tab="search">
+    <svg viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>Search
+  </button>
+  <button class="tabbtn" data-tab="player" id="tab-player-btn">
+    <svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm6 4v8l6-4-6-4Z"/></svg>Playing<i class="live-dot"></i>
+  </button>
+  <button class="tabbtn" data-tab="remote">
+    <svg viewBox="0 0 24 24"><path d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm4 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-2 9v2h4v-2h-4Zm0 4v1h4v-1h-4Z"/></svg>Remote
+  </button>
+</nav>
+
+<!-- Title details sheet -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-body">
+    <button class="sheet-x" data-close aria-label="Close">✕</button>
+    <div class="hero" id="d-hero"></div>
+    <div class="d-pad">
+      <h3 id="d-title"></h3>
+      <div class="meta" id="d-meta"></div>
+      <div class="actions">
+        <button class="play" id="d-play">▶ Play on TV</button>
+        <button class="sec" id="d-show">Open on TV</button>
+      </div>
+      <p class="overview" id="d-overview"></p>
+      <div id="d-episodes" hidden>
+        <div class="seasons" id="d-seasons"></div>
+        <div class="eps" id="d-eps"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

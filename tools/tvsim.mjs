@@ -1,0 +1,121 @@
+// TV simulator: reproduces the Android app's page pipeline in desktop Chromium so the
+// TV layer (tv.js / tv.css) can be tested with remote-key presses and screenshots.
+//
+//   node tools/tvsim.mjs <scenario> [outDir]
+//
+// Mirrors PageInterceptor.java: viewport meta rewrite + tv.css/tv.js injection,
+// /__tvapp__/ asset serving, ad/popup blocking, service-worker 404.
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ASSETS = path.resolve(HERE, '../android/assets');
+const SITE = 'https://netout.pages.dev';
+
+export const AD_HOSTS = fs.readFileSync(path.join(ASSETS, 'adblock/custom.txt'), 'utf8')
+  .split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#'));
+function blocked(host) {
+  const parts = host.split('.');
+  for (let i = 0; i < parts.length - 1; i++) if (AD_HOSTS.includes(parts.slice(i).join('.'))) return true;
+  return false;
+}
+
+export function rewriteHtml(html, scale = 1) {
+  const s = scale.toFixed(4);
+  const head = `<meta name="viewport" content="width=1280, initial-scale=${s}, minimum-scale=${s}, maximum-scale=${s}, user-scalable=no">` +
+    `<link rel="stylesheet" href="/__tvapp__/tv.css"><script src="/__tvapp__/tv.js"></script>`;
+  html = html.replace(/<meta[^>]+name\s*=\s*["']viewport["'][^>]*>/gi, '');
+  const m = /<head[^>]*>/i.exec(html);
+  return m ? html.slice(0, m.index + m[0].length) + head + html.slice(m.index + m[0].length) : head + html;
+}
+
+export async function launch({ headless = true, trailers = false, unreachable = [] } = {}) {
+  const browser = await chromium.launch({ channel: 'chrome', headless });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
+  const log = { native: [], blockedReq: 0, popups: 0 };
+  await ctx.exposeBinding('__natLog', (_src, m, a) => { log.native.push([m, a]); });
+  await ctx.addInitScript(() => {
+    const mk = m => (tok, a) => { window.__natLog(m, a); return null; };
+    window.TVNative = { state: mk('state'), ready: mk('ready'), showKeyboard: mk('showKeyboard'), blocked: mk('blocked'), toast: mk('toast'), player: mk('player'), playerReply: mk('playerReply'), imeTap: mk('imeTap') };
+  });
+  await ctx.route('**/*', async route => {
+    const req = route.request();
+    const u = new URL(req.url());
+    if (blocked(u.hostname)) { log.blockedReq++; return route.abort(); }
+    if (unreachable.some(h => u.hostname === h || u.hostname.endsWith('.' + h))) { log.unreachable = (log.unreachable || 0) + 1; return route.abort('connectionrefused'); }
+    if (['xhr', 'fetch', 'media'].includes(req.resourceType()) && /vidrift|vidout/.test(req.frame()?.url() || '') && !/vidrift|vidout|tmdb|theintrodb|github|cloudflare|google/.test(u.hostname)) { log.media = log.media || {}; log.media[u.hostname] = (log.media[u.hostname] || 0) + 1; }
+    if (u.pathname.startsWith('/__tvapp__/')) {
+      const f = u.pathname.slice('/__tvapp__/'.length);
+      let body = fs.readFileSync(f === 'tv.js' && process.env.TVJS ? process.env.TVJS : path.join(ASSETS, 'tv', f), 'utf8');
+      const isSite = u.host === 'netout.pages.dev';
+      if (f === 'tv.js') body = `window.__TV_CFG=${JSON.stringify(isSite ? { token: 'sim', trailers } : { frame: true })};\n` + body;
+      return route.fulfill({ status: 200, contentType: f.endsWith('.css') ? 'text/css' : 'application/javascript', body });
+    }
+    // Player iframes (same rule as PageInterceptor.isPlayerDocument): inject the TV layer in frame mode.
+    if (req.isNavigationRequest() && req.frame() !== req.frame().page()?.mainFrame() && !/youtube|google/.test(u.host)) {
+      const resp = await route.fetch().catch(() => null);
+      if (!resp) return route.abort();
+      const ct = resp.headers()['content-type'] || '';
+      if (resp.status() === 200 && ct.includes('text/html')) {
+        const html = (await resp.text()).replace(/<head[^>]*>/i, m => m + '<link rel="stylesheet" href="/__tvapp__/tv.css"><script src="/__tvapp__/tv.js"></script>');
+        log.framesInjected = (log.framesInjected || 0) + 1;
+        return route.fulfill({ response: resp, body: html, headers: { ...resp.headers(), 'content-type': 'text/html; charset=utf-8' } });
+      }
+      return route.fulfill({ response: resp });
+    }
+    if (u.host === 'netout.pages.dev') {
+      if (u.pathname === '/serviceworker.js') return route.fulfill({ status: 404, body: '' });
+      if (req.isNavigationRequest() && req.frame() === req.frame().page()?.mainFrame()) {
+        const resp = await route.fetch();
+        const ct = resp.headers()['content-type'] || '';
+        if (resp.status() === 200 && ct.includes('text/html')) {
+          return route.fulfill({ response: resp, body: rewriteHtml(await resp.text()), headers: { ...resp.headers(), 'content-type': 'text/html; charset=utf-8' } });
+        }
+        return route.fulfill({ response: resp });
+      }
+    }
+    if (u.host === 'image.tmdb.org' && u.pathname.startsWith('/t/p/original/')) {
+      const size = /\.png$/i.test(u.pathname) ? 'w500' : 'w1280';
+      return route.continue({ url: req.url().replace('/t/p/original/', `/t/p/${size}/`) });
+    }
+    return route.continue();
+  });
+  let page = null;
+  ctx.on('page', p => { if (page && p !== page) { log.popups++; p.close().catch(() => {}); } });
+  page = await ctx.newPage();
+  const tv = {
+    page, log, browser,
+    async goto(p = '/home') { await page.goto(SITE + p, { waitUntil: 'domcontentloaded', timeout: 60000 }); },
+    async key(dir, n = 1, wait = 380) { for (let i = 0; i < n; i++) { await page.evaluate(d => window.__tv.key(d, false), dir); await page.waitForTimeout(wait); } },
+    async ok(wait = 1200) { await page.evaluate(() => window.__tv.ok()); await page.waitForTimeout(wait); },
+    async back(wait = 1000) { const r = await page.evaluate(() => window.__tv.back()); await page.waitForTimeout(wait); return r; },
+    // Phone player API, same path as the app: __tv.playerCmd → player frame → TVNative.playerReply
+    async playerCmd(o, timeout = 9000) {
+      const id = 'sim' + Math.random().toString(36).slice(2);
+      await page.evaluate(o => window.__tv.playerCmd(o), { ...o, id });
+      const t0 = Date.now();
+      while (Date.now() - t0 < timeout) {
+        const hit = log.native.find(x => x[0] === 'playerReply' && JSON.parse(x[1]).id === id);
+        if (hit) return JSON.parse(hit[1]);
+        await page.waitForTimeout(150);
+      }
+      return { ok: false, error: 'timeout' };
+    },
+    lastPlayerInfo() { const x = [...log.native].reverse().find(x => x[0] === 'player'); return x ? JSON.parse(x[1]) : null; },
+    async pkey(k, wait = 700) { const r = await page.evaluate(k => window.__tv.playerKey(k), k); await page.waitForTimeout(wait); return r; },
+    async state() { return JSON.parse(await page.evaluate(() => window.__tv.state())); },
+    async focus() {
+      return page.evaluate(() => {
+        const c = window.__tv._debug.current();
+        if (!c) return '(none)';
+        const r = c.getBoundingClientRect();
+        const label = (c.getAttribute('aria-label') || c.getAttribute('data-title') || c.textContent || c.id || c.className || '').toString().replace(/\s+/g, ' ').trim().slice(0, 50);
+        return `${c.tagName.toLowerCase()}${c.id ? '#' + c.id : ''}.${String(c.className).split(' ')[0]} "${label}" @${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`;
+      });
+    },
+    async shot(dir, name) { await page.screenshot({ path: path.join(dir, name + '.png') }); },
+  };
+  return tv;
+}
