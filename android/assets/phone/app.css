@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --bg: #0b0b0b; --panel: #161616; --panel2: #1f1f1f; --line: #2a2a2a;
   --text: #f2f2f2; --muted: #9a9a9a; --red: #e50914; --ok: #46d369;
   --safe-b: env(safe-area-inset-bottom, 0px);

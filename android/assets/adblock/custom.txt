@@ -1,5 +1,5 @@
-# NetOut TV — extra block list (one domain per line, subdomains included).
-# Observed on netout.pages.dev / its players during testing:
+﻿# CineJoy TV — extra block list (one domain per line, subdomains included).
+# Observed on cinejoy.pk / its players during testing:
 hai8g.com
 rtmark.net
 ormoluschuvash.click

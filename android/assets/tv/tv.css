@@ -1,4 +1,4 @@
-/* NetOut TV layer styles — injected by the Android app right after <head>. */
+﻿/* CineJoy TV layer styles — injected by the Android app right after <head>. */
 
 /* No scrollbars or tap flashes on a TV. */
 html.tv-app, html.tv-app body { scrollbar-width: none !important; }

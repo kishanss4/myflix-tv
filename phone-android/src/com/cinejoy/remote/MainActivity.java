@@ -1,4 +1,4 @@
-package com.netout.remote;
+﻿package com.cinejoy.remote;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -35,9 +35,9 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 /**
- * NetOut Remote (phone).
+ * CineJoy Remote (phone).
  *
- * Connect screen → finds NetOut TV apps on the Wi-Fi automatically (mDNS + subnet scan), remembers
+ * Connect screen → finds CineJoy TV apps on the Wi-Fi automatically (mDNS + subnet scan), remembers
  * the last TV and reconnects to it instantly. Remote screen → the remote UI served by the TV app
  * (search, Play on TV, episodes, now-playing controls with audio / subtitles / quality, D-pad,
  * typing, touchpad). The phone's volume buttons change the TV volume.
@@ -109,7 +109,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
         col.setPadding(dp(24), dp(48), dp(24), dp(24));
 
         TextView logo = new TextView(this);
-        logo.setText("NETOUT");
+        logo.setText("CineJoy");
         logo.setTextColor(0xFFE50914);
         logo.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
         logo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40);
@@ -144,7 +144,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
         col.addView(again, lpA);
 
         TextView help = new TextView(this);
-        help.setText("Open the NetOut app on the TV. The phone and the TV must be on the same Wi-Fi network.\n\n"
+        help.setText("Open the CINEJOY app on the TV. The phone and the TV must be on the same Wi-Fi network.\n\n"
                 + "Not found? Hold Back on the TV remote: the menu shows the TV's address. Enter it below.");
         help.setTextColor(0xFF9A9A9A);
         help.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -220,7 +220,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
 
     private void startDiscovery() {
         tvList.removeAllViews();
-        status.setText("Looking for NetOut on your TV…");
+        status.setText("Looking for CINEJOY on your TV…");
         spinner.setVisibility(View.VISIBLE);
         discovery.start();
     }
@@ -241,7 +241,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
 
     @Override public void onScanFinished(int found) {
         spinner.setVisibility(View.GONE);
-        if (found == 0) status.setText("No TV found. Is NetOut open on the TV?");
+        if (found == 0) status.setText("No TV found. Is CINEJOY open on the TV?");
     }
 
     private void connectManual() {
@@ -258,7 +258,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
             JSONObject st = Discovery.fetchState(fh, fp, 2500);
             ui.post(() -> {
                 if (st != null && st.has("tv")) connect(fh, fp);
-                else Toast.makeText(this, "No NetOut TV at " + fh + ":" + fp, Toast.LENGTH_LONG).show();
+                else Toast.makeText(this, "No CineJoy TV at " + fh + ":" + fp, Toast.LENGTH_LONG).show();
             });
         }, "manual").start();
     }
@@ -277,7 +277,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setTextZoom(100);
         s.setSupportZoom(false);
-        web.addJavascriptInterface(new AppBridge(), "NetOutApp");
+        web.addJavascriptInterface(new AppBridge(), "CineJoyApp");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -287,7 +287,7 @@ public class MainActivity extends Activity implements Discovery.Listener {
 
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) {
-                    showConnect("Can't reach the TV. Is NetOut open on it?");
+                    showConnect("Can't reach the TV. Is CINEJOY open on it?");
                     startDiscovery();
                 }
             }

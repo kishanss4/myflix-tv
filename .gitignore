@@ -1,4 +1,4 @@
-# ---- NetOut TV / NetOut Remote ----
+﻿# ---- CineJoy TV / CineJoy Remote ----
 
 # Local toolchain (JDK 17 + Android SDK). Large and machine-specific: re-create with setup-toolchain.sh
 /toolchain/

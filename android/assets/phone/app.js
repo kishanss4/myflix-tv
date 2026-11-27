@@ -1,4 +1,4 @@
-/* NetOut phone remote — served by the TV app on the local network. */
+﻿/* CINEJOY phone remote — served by the TV app on the local network. */
 (function () {
   'use strict';
   var TMDB = 'https://db.wecollege.net/3';
@@ -27,7 +27,7 @@
       state = s;
       var tv = s.tv || {};
       var what = tv.player ? '▶ Playing' : tv.modal ? 'Viewing' : tv.path === '/search' ? 'Search' : 'Browsing';
-      var title = (tv.title || '').replace(/\s*[-|]\s*NetOut.*$/i, '').replace(/^NetOut$/i, '');
+      var title = (tv.title || '').replace(/\s*[-|]\s*CINEJOY.*$/i, '').replace(/^CINEJOY$/i, '');
       setStatus(true, 'TV · ' + what + (title && (tv.player || tv.modal) ? ': ' + title : ''));
       $('#now').textContent = 'TV: ' + what + (title ? ' — ' + title : '');
       $('#ptrbtn').textContent = 'Pointer: ' + (s.pointer ? 'On' : 'Off');
@@ -40,11 +40,11 @@
   }
   (function loop() { poll(); setTimeout(loop, activeTab === 'player' && state && state.player ? 1000 : 2000); })();
 
-  // Inside the NetOut Remote Android app: tapping the status switches to another TV.
-  if (window.NetOutApp) {
+  // Inside the CineJoy Remote Android app: tapping the status switches to another TV.
+  if (window.CineJoyApp) {
     $('#status').style.cursor = 'pointer';
     $('#status').title = 'Switch TV';
-    $('#status').addEventListener('click', function () { window.NetOutApp.switchTv(); });
+    $('#status').addEventListener('click', function () { window.CineJoyApp.switchTv(); });
   }
 
   /* ---------------- Toast ---------------- */
@@ -260,7 +260,7 @@
     $('#np').hidden = !p;
     if (!p) { playingSince = 0; return; }
     if (!playingSince) playingSince = Date.now();
-    var title = p.title || ((s.tv && s.tv.title) || '').replace(/\s*[-|]\s*NetOut.*$/i, '');
+    var title = p.title || ((s.tv && s.tv.title) || '').replace(/\s*[-|]\s*CINEJOY.*$/i, '');
     $('#np-title').textContent = title || 'Playing on TV';
     if (!seeking) {
       var seek = $('#np-seek');
@@ -352,7 +352,7 @@
     });
   })();
 
-  // Used by the NetOut Remote Android app for its Back button.
+  // Used by the CineJoy Remote Android app for its Back button.
   window.__phoneBack = function () {
     if (!$('#sheet').hidden) { $('#sheet').hidden = true; document.body.style.overflow = ''; cur = null; return true; }
     if (activeTab !== 'search') { showTab('search'); return true; }

@@ -1,4 +1,4 @@
-package com.netout.remote;
+﻿package com.cinejoy.remote;
 
 import android.content.Context;
 import android.net.ConnectivityManager;
@@ -29,14 +29,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Finds NetOut TV apps on the local network, two ways at once:
- *  1. mDNS / DNS-SD: the TV app announces "_netouttv._tcp" (instant on most routers)
+ * Finds CineJoy TV apps on the local network, two ways at once:
+ *  1. mDNS / DNS-SD: the TV app announces "_CineJoyTV._tcp" (instant on most routers)
  *  2. a quick scan of the phone's /24 subnet on ports 8080-8083 (works where multicast is blocked)
  * Every candidate is confirmed with GET /api/state before it is reported.
  */
 final class Discovery {
-    private static final String TAG = "NetOutDiscovery";
-    static final String SERVICE_TYPE = "_netouttv._tcp.";
+    private static final String TAG = "CineJoyDiscovery";
+    static final String SERVICE_TYPE = "_CineJoyTV._tcp.";
 
     interface Listener {
         void onTvFound(String name, String host, int port);
@@ -85,7 +85,7 @@ final class Discovery {
     private void startNsd() {
         try {
             WifiManager wm = (WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
-            if (wm != null) { lock = wm.createMulticastLock("netout-discovery"); lock.setReferenceCounted(false); lock.acquire(); }
+            if (wm != null) { lock = wm.createMulticastLock("CINEJOY-discovery"); lock.setReferenceCounted(false); lock.acquire(); }
         } catch (Exception e) { Log.d(TAG, "multicast lock: " + e); }
         try {
             nsd = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
@@ -96,7 +96,7 @@ final class Discovery {
                 @Override public void onDiscoveryStopped(String t) { }
                 @Override public void onServiceLost(NsdServiceInfo s) { }
                 @Override public void onServiceFound(NsdServiceInfo s) {
-                    if (s.getServiceType() != null && s.getServiceType().contains("_netouttv")) {
+                    if (s.getServiceType() != null && s.getServiceType().contains("_CineJoyTV")) {
                         synchronized (resolveQueue) { resolveQueue.add(s); }
                         resolveNext();
                     }
@@ -184,7 +184,7 @@ final class Discovery {
         try { pool.execute(() -> probe(host, port, name, 2500)); } catch (Exception ignored) { }
     }
 
-    /** Confirms a NetOut TV at host:port and reports it (once). */
+    /** Confirms a CineJoy TV at host:port and reports it (once). */
     private void probe(String host, int port, String nsdName, int timeoutMs) {
         String key = host + ":" + port;
         if (reported.contains(key)) return;
@@ -192,7 +192,7 @@ final class Discovery {
         if (st == null || !st.has("tv")) return;
         if (!reported.add(key)) return;
         String device = st.optString("device", "");
-        String name = nsdName != null ? nsdName : ("NetOut TV" + (device.isEmpty() ? "" : " (" + device.trim() + ")"));
+        String name = nsdName != null ? nsdName : ("CineJoy TV" + (device.isEmpty() ? "" : " (" + device.trim() + ")"));
         ui.post(() -> { if (running) listener.onTvFound(name, host, port); });
     }
 

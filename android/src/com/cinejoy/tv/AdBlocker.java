@@ -1,4 +1,4 @@
-package com.netout.tv;
+﻿package com.cinejoy.tv;
 
 import android.content.res.AssetManager;
 import android.util.Log;
@@ -16,18 +16,18 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * Lists (assets/adblock):
  *   hosts.txt  – StevenBlack unified hosts list (~80k ad, tracking and malware domains)
- *   custom.txt – extra domains seen on netout.pages.dev and the players it embeds
+ *   custom.txt – extra domains seen on cinejoy.pk and the players it embeds
  *
  * A host is blocked if it or any parent domain is listed (ads.foo.com matches foo.com),
  * unless it or a parent domain is on the built-in ALLOW list of hosts the site needs to work.
  * Loading happens on a background thread; until then only the custom list is active.
  */
 final class AdBlocker {
-    private static final String TAG = "NetOutAdBlock";
+    private static final String TAG = "CineJoyAdBlock";
 
     /** Never blocked: the site, its catalogue API, image CDN and video players / CDNs. */
     private static final String[] ALLOW = {
-            "netout.pages.dev", "vidout.pages.dev", "image.tmdb.org", "db.wecollege.net",
+            "cinejoy.pk", "vidout.pages.dev", "image.tmdb.org", "db.wecollege.net",
             "api.cinewave.qzz.io", "vidrift.net", "raw.githubusercontent.com", "rpmvid.com",
             "rpmplay.me", "vidy.st", "milkyway.cymru", "theintrodb.org", "cdnjs.cloudflare.com",
             "fonts.googleapis.com", "fonts.gstatic.com", "jsdelivr.net", "unpkg.com",

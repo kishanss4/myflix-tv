@@ -1,4 +1,4 @@
-package com.netout.tv;
+﻿package com.cinejoy.tv;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -65,17 +65,17 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * NetOut for Android TV.
+ * CineJoy for Android TV.
  *
- * One full-screen WebView showing netout.pages.dev, plus native layers:
+ * One full-screen WebView showing cinejoy.pk, plus native layers:
  *  - remote keys → TV layer (tv.js) focus navigation, or → the video player when one is open
  *  - pointer mode (hold OK) → on-screen pointer that taps / hovers / scrolls anything
  *  - side menu (hold BACK or press MENU) → phone-remote QR code, pointer, trailers, ad blocker, reload, exit
  *  - phone remote server → search on the phone and play on the TV
  */
 public class MainActivity extends Activity implements PageInterceptor.ConfigSource, RemoteServer.Handler, CursorView.Listener {
-    private static final String TAG = "NetOutTV";
-    static final String HOME_URL = "https://netout.pages.dev/home";
+    private static final String TAG = "CineJoyTV";
+    static final String HOME_URL = "https://cinejoy.pk/home";
     private static final long LONG_PRESS_MS = 650;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -127,7 +127,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        prefs = getSharedPreferences("netout", MODE_PRIVATE);
+        prefs = getSharedPreferences("CineJoy", MODE_PRIVATE);
 
         try {
             HttpResponseCache.install(new File(getCacheDir(), "http"), 120L * 1024 * 1024);
@@ -751,7 +751,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
             }
             o.put("version", BuildConfigInfo.VERSION);
             o.put("device", Build.MANUFACTURER + " " + Build.MODEL);
-            o.put("app", "netout-tv");
+            o.put("app", "CINEJOY-tv");
             return o.toString();
         } catch (Exception e) {
             return "{}";
@@ -878,14 +878,14 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
         web.loadUrl(url, h);
     }
 
-    /** Announce the phone-remote server on the LAN (mDNS / DNS-SD) as _netouttv._tcp. */
+    /** Announce the phone-remote server on the LAN (mDNS / DNS-SD) as _CineJoyTV._tcp. */
     private void registerNsd() {
         int port = server == null ? -1 : server.port();
         if (port < 0) { ui.postDelayed(this::registerNsd, 1000); return; }
         try {
             android.net.nsd.NsdServiceInfo info = new android.net.nsd.NsdServiceInfo();
-            info.setServiceName("NetOut TV (" + Build.MODEL + ")");
-            info.setServiceType("_netouttv._tcp");
+            info.setServiceName("CineJoy TV (" + Build.MODEL + ")");
+            info.setServiceType("_CineJoyTV._tcp");
             info.setPort(port);
             nsd = (android.net.nsd.NsdManager) getSystemService(Context.NSD_SERVICE);
             nsdListener = new android.net.nsd.NsdManager.RegistrationListener() {
@@ -959,7 +959,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
         l.setGravity(Gravity.CENTER);
         l.setBackgroundColor(Color.BLACK);
         TextView logo = new TextView(this);
-        logo.setText("NETOUT");
+        logo.setText("CineJoy");
         logo.setTextColor(0xFFE50914);
         logo.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
         logo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 54);
@@ -981,7 +981,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
             l.setGravity(Gravity.CENTER);
             l.setBackgroundColor(0xF0000000);
             TextView t = new TextView(this);
-            t.setText("Can't reach NetOut");
+            t.setText("Can't reach CINEJOY");
             t.setTextColor(Color.WHITE);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
             t.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1083,7 +1083,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
         menu.setClickable(true);
 
         TextView title = new TextView(this);
-        title.setText("NETOUT");
+        title.setText("CineJoy");
         title.setTextColor(0xFFE50914);
         title.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
@@ -1202,8 +1202,8 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
         final String pkg = name.isEmpty() ? "com.google.android.webview" : name;
         new android.app.AlertDialog.Builder(this)
                 .setTitle("Update Android System WebView")
-                .setMessage("This TV's web engine is version " + major + ", which is too old for NetOut (needs 85 or newer). "
-                        + "Open the Play Store and update \"Android System WebView\", then reopen NetOut.")
+                .setMessage("This TV's web engine is version " + major + ", which is too old for CINEJOY (needs 85 or newer). "
+                        + "Open the Play Store and update \"Android System WebView\", then reopen CINEJOY.")
                 .setPositiveButton("Open Play Store", (d, w) -> {
                     try {
                         startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=" + pkg)));

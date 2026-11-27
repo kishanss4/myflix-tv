@@ -1,4 +1,4 @@
-package com.netout.tv;
+﻿package com.cinejoy.tv;
 
 import android.content.res.AssetManager;
 import android.util.Log;
@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
  * Only devices on the local network may connect (private / link-local / loopback addresses).
  */
 final class RemoteServer {
-    private static final String TAG = "NetOutRemote";
+    private static final String TAG = "CineJoyRemote";
     static final int FIRST_PORT = 8080;
 
     interface Handler {

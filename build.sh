@@ -1,7 +1,7 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Builds both apps with the SDK tools directly (no Gradle, works offline):
-#   output/NetOutTV.apk      – Android TV app      (android/)
-#   output/NetOutRemote.apk  – phone remote app    (phone-android/)
+#   output/CineJoyTV.apk      – Android TV app      (android/)
+#   output/CineJoyRemote.apk  – phone remote app    (phone-android/)
 #   ./build.sh [tv|phone]     (default: both)
 # Toolchain lives in toolchain/ (JDK 17 + Android SDK build-tools 34 / platform 34).
 set -euo pipefail
@@ -13,12 +13,12 @@ SDK="$TC/android-sdk"
 BT="$SDK/build-tools/34.0.0"
 PLATFORM="$SDK/platforms/android-34/android.jar"
 OUT="$HERE/output"
-KEYSTORE="$HERE/android/netout-release.keystore"
+KEYSTORE="$HERE/android/CINEJOY-release.keystore"
 mkdir -p "$OUT"
 
 if [ ! -f "$KEYSTORE" ]; then
-  "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KEYSTORE" -alias netout -keyalg RSA -keysize 2048 \
-    -validity 10000 -storepass netout123 -keypass netout123 -dname "CN=NetOut TV, O=Personal, C=IN" >/dev/null 2>&1
+  "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KEYSTORE" -alias CINEJOY -keyalg RSA -keysize 2048 \
+    -validity 10000 -storepass CINEJOY123 -keypass CINEJOY123 -dname "CN=CineJoy TV, O=Personal, C=IN" >/dev/null 2>&1
 fi
 
 # build_apk <source dir> <apk name> [extra jars...]
@@ -56,7 +56,7 @@ build_apk() {
   "$BT/zipalign" -f -p 4 "$B/unaligned.apk" "$B/aligned.apk"
 
   echo "[6/6] sign"
-  "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias netout --ks-pass pass:netout123 --key-pass pass:netout123 \
+  "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias CINEJOY --ks-pass pass:CINEJOY123 --key-pass pass:CINEJOY123 \
     --v1-signing-enabled true --v2-signing-enabled true --v4-signing-enabled false --out "$OUT/$APK_NAME" "$B/aligned.apk"
   "$BT/apksigner" verify "$OUT/$APK_NAME"
   ls -la "$OUT/$APK_NAME"
@@ -65,8 +65,8 @@ build_apk() {
 
 WHAT="${1:-both}"
 if [ "$WHAT" = "tv" ] || [ "$WHAT" = "both" ]; then
-  build_apk "$HERE/android" NetOutTV.apk "$HERE/android/libs/zxing-core-3.5.3.jar"
+  build_apk "$HERE/android" CineJoyTV.apk "$HERE/android/libs/zxing-core-3.5.3.jar"
 fi
 if [ "$WHAT" = "phone" ] || [ "$WHAT" = "both" ]; then
-  build_apk "$HERE/phone-android" NetOutRemote.apk
+  build_apk "$HERE/phone-android" CineJoyRemote.apk
 fi

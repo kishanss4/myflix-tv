@@ -1,13 +1,13 @@
-# NetOut TV
+﻿# CineJoy TV
 
-An Android TV app that turns **https://netout.pages.dev/home** into a TV app like Netflix or Prime Video, plus a phone
+An Android TV app that turns **https://cinejoy.pk/home** into a TV app like Netflix or Prime Video, plus a phone
 app to search, play and control it. Built for the **Tata Play Binge+** box; works on any Android TV / Google TV device
 and any Android phone (Android 7.0+).
 
 | APK | Install on | What it is |
 |---|---|---|
-| `output/NetOutTV.apk` | the TV box | the NetOut TV app (v1.1.0) |
-| `output/NetOutRemote.apk` | your Android phone | **NetOut Remote**: finds the TV by itself, search & play, playback controls |
+| `output/CineJoyTV.apk` | the TV box | the CineJoy TV app (v1.1.0) |
+| `output/CineJoyRemote.apk` | your Android phone | **CineJoy Remote**: finds the TV by itself, search & play, playback controls |
 
 What the TV app adds on top of the website:
 - **Fits the TV exactly:** full screen, no zooming, no cut-off edges, and the full desktop layout instead of the phone one.
@@ -28,16 +28,16 @@ What the TV app adds on top of the website:
 ## 1. Install
 
 **TV:**
-1. Copy `output/NetOutTV.apk` to a USB drive, or send it with the *Send Files to TV* app.
+1. Copy `output/CineJoyTV.apk` to a USB drive, or send it with the *Send Files to TV* app.
 2. On the Binge+ box, open the file with a file manager and choose **Install**. If asked, allow
    *Install unknown apps* for that file manager.
-3. **NetOut** appears in the Apps row with its banner. Open it like any other app.
+3. **CINEJOY** appears in the Apps row with its banner. Open it like any other app.
 4. If the app shows **"Update Android System WebView"**, open the Play Store, update *Android System WebView*, and
-   reopen NetOut. The site needs a modern web engine (version 85 or newer).
+   reopen CINEJOY. The site needs a modern web engine (version 85 or newer).
 
 To update, install the new APK over the old one. Your profile, My List and watch progress are kept.
 
-**Phone:** copy `output/NetOutRemote.apk` to the phone (WhatsApp to yourself, USB, Drive, …), open it and allow
+**Phone:** copy `output/CineJoyRemote.apk` to the phone (WhatsApp to yourself, USB, Drive, …), open it and allow
 *Install unknown apps* when asked.
 
 ## 2. Using the TV remote
@@ -68,10 +68,10 @@ for anything the focus ring can't reach.
 one by itself. If every server fails, the site shows "This title isn't available" with a *Try again* button. You can
 still pick a server manually under *Quality / Server* (on the TV or from the phone).
 
-## 3. Phone: NetOut Remote app
+## 3. Phone: CineJoy Remote app
 
-1. Phone on the **same Wi-Fi** as the TV (not mobile data, not a guest network). NetOut open on the TV.
-2. Open **NetOut Remote** on the phone. It finds the TV by itself (usually within a second or two) and connects.
+1. Phone on the **same Wi-Fi** as the TV (not mobile data, not a guest network). CINEJOY open on the TV.
+2. Open **CineJoy Remote** on the phone. It finds the TV by itself (usually within a second or two) and connects.
    Next time it reconnects straight away.
    - Several TVs → tap the one you want. Nothing found → hold **Back** on the TV remote; the menu shows the TV's address
      (e.g. `192.168.1.20:8080`). Type it into the app's address box.
@@ -105,11 +105,11 @@ Only devices on your home network can connect to the TV.
 
 | Problem | Fix |
 |---|---|
-| Phone app finds no TV | NetOut must be open on the TV, same Wi-Fi. Some routers block discovery: hold Back on the TV and type the address shown into the app |
-| Phone page won't open | Phone and TV must be on the same Wi-Fi. Turn off mobile data. Guest networks and routers with "AP / client isolation" block it; use the main network or turn isolation off. The NetOut app must be open on the TV |
+| Phone app finds no TV | CINEJOY must be open on the TV, same Wi-Fi. Some routers block discovery: hold Back on the TV and type the address shown into the app |
+| Phone page won't open | Phone and TV must be on the same Wi-Fi. Turn off mobile data. Guest networks and routers with "AP / client isolation" block it; use the main network or turn isolation off. The CINEJOY app must be open on the TV |
 | Phone page worked yesterday, not today | The router gave the TV a new address. Hold Back on the TV and use the new QR code |
-| "Update Android System WebView" message | Update *Android System WebView* in the Play Store, then reopen NetOut |
-| "Can't reach NetOut" | No internet on the TV. It retries by itself when the connection returns, or press *Retry* |
+| "Update Android System WebView" message | Update *Android System WebView* in the Play Store, then reopen CINEJOY |
+| "Can't reach CINEJOY" | No internet on the TV. It retries by itself when the connection returns, or press *Retry* |
 | A title says "This title isn't available" | No server currently has it (the site's own message). Try *Try again* later, or another title |
 | Playing tab shows no Audio list | That title's stream has only one audio track (the player itself says so) |
 | Something on the page can't be selected | Hold OK for pointer mode, or use the phone touchpad |
@@ -127,7 +127,7 @@ Only devices on your home network can connect to the TV.
                         ▼
                      WebView ──every request──► PageInterceptor
                                                  ├─ ad / tracker domain?  → blocked (AdBlocker)
-                                                 ├─ netout page HTML      → viewport pinned to 1280 px + tv.js/tv.css injected
+                                                 ├─ CINEJOY page HTML      → viewport pinned to 1280 px + tv.js/tv.css injected
                                                  ├─ player iframe HTML    → tv.js injected in "player mode"
                                                  ├─ /t/p/original images  → TV-sized w1280 / w500 versions
                                                  └─ service worker        → disabled
@@ -147,7 +147,7 @@ Only devices on your home network can connect to the TV.
   Subtitles / Quality / Server followed by options; the current option is marked active or bold). It selects by clicking
   the option inside the player, so it works with the player's own logic, not around it. Live position and *Skip intro* /
   *Next episode* buttons are reported every second.
-- **Phone app:** the TV app announces itself on the network (mDNS, `_netouttv._tcp`). The phone app looks for it, and
+- **Phone app:** the TV app announces itself on the network (mDNS, `_CineJoyTV._tcp`). The phone app looks for it, and
   also scans its own subnet on ports 8080-8083 for routers that block mDNS, then shows the remote that the TV serves.
 - **Phone actions:** "Play on TV" opens the title with the site's own `openModal()` and then presses its Play button
   (movies) or calls its `playEpisode()` (series). It never bypasses the site.
@@ -234,7 +234,7 @@ Run them from `app-test/`, e.g. `node tools/soak.mjs 8`, or with npm from `tools
 ## Build
 
 ```
-./build.sh          →  output/NetOutTV.apk + output/NetOutRemote.apk
+./build.sh          →  output/CineJoyTV.apk + output/CineJoyRemote.apk
 ./build.sh tv       →  only the TV app
 ./build.sh phone    →  only the phone app
 ```
@@ -242,7 +242,7 @@ The build calls the Android SDK tools directly (aapt2 → javac → d8 → zipal
 needed. The toolchain (JDK 17, SDK 34, ~800 MB) lives in `toolchain/`. On a new machine, create it once with
 `./setup-toolchain.sh` (Linux x64).
 
-Both APKs are signed with `android/netout-release.keystore` (alias `netout`, password `netout123`).
+Both APKs are signed with `android/CINEJOY-release.keystore` (alias `CINEJOY`, password `CINEJOY123`).
 **Back this file up somewhere private.** It's excluded from git on purpose (a signing key doesn't belong in a
 repository), but Android only installs an update over the existing app if it's signed with the same key. Without it,
 `./build.sh` creates a new key, and you'd have to uninstall the old app first.
@@ -257,7 +257,7 @@ The project is ready to push. `.gitignore` excludes:
 
 ```
 cd app-test
-git init && git add . && git commit -m "NetOut TV + NetOut Remote"
+git init && git add . && git commit -m "CineJoy TV + CineJoy Remote"
 git remote add origin <your repo URL> && git push -u origin main
 ```
 
@@ -265,14 +265,14 @@ git remote add origin <your repo URL> && git push -u origin main
 
 ```
 app-test/
-├─ output/NetOutTV.apk         the TV app        (build output, git-ignored)
-├─ output/NetOutRemote.apk     the phone app     (build output, git-ignored)
+├─ output/CineJoyTV.apk         the TV app        (build output, git-ignored)
+├─ output/CineJoyRemote.apk     the phone app     (build output, git-ignored)
 ├─ build.sh                    builds both APKs
 ├─ setup-toolchain.sh          downloads JDK 17 + Android SDK into toolchain/
 ├─ .gitignore
 ├─ android/
 │  ├─ AndroidManifest.xml      TV launcher entry, banner, permissions (internet only)
-│  ├─ src/com/netout/tv/
+│  ├─ src/com/cinejoy/tv/
 │  │  ├─ MainActivity.java     WebView, remote keys, player keys, pointer mode, side menu + QR, phone commands, error/crash recovery
 │  │  ├─ PageInterceptor.java  page rewrite (screen fit + TV layer), player-frame injection, image downsizing
 │  │  ├─ AdBlocker.java        domain blocklist with an allow-list for everything the site needs

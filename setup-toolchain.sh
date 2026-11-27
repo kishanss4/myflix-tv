@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Downloads the build toolchain into toolchain/ (≈ 800 MB): JDK 17 (Temurin) + Android SDK
 # command-line tools, platform 34, build-tools 34, platform-tools. Needed once per machine before ./build.sh.
 # Linux x64. Run:  ./setup-toolchain.sh
