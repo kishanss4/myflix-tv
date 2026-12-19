@@ -27,13 +27,13 @@ import java.util.regex.Pattern;
  *  2. /__tvapp__/tv.js, tv.css         → served from assets (tv.js gets a per-session config prefix)
  *  3. /serviceworker.js                → 404 (a service worker could bypass the TV layer)
  *  4. TMDB "original" images           → w1280 / w500 versions (full-size 4K backdrops stall TV boxes)
- *  5. Top-level netout.pages.dev HTML  → fetched here, viewport pinned to 1280 CSS px and the TV layer
+ *  5. Top-level 7movies.la HTML  → fetched here, viewport pinned to 1280 CSS px and the TV layer
  *                                        injected as the first thing in <head>
  *  Everything else                    → null (WebView loads it normally, with its own cache)
  */
 final class PageInterceptor {
     private static final String TAG = "NetOutIntercept";
-    static final String SITE_HOST = "netout.pages.dev";
+    static final String SITE_HOST = "7movies.la";
     static final int LAYOUT_WIDTH = 1280; // CSS px the site is laid out at (its desktop layout)
 
     private static final Pattern VIEWPORT_META =

@@ -67,7 +67,7 @@ import java.util.regex.Pattern;
 /**
  * NetOut for Android TV.
  *
- * One full-screen WebView showing netout.pages.dev, plus native layers:
+ * One full-screen WebView showing 7movies.la, plus native layers:
  *  - remote keys → TV layer (tv.js) focus navigation, or → the video player when one is open
  *  - pointer mode (hold OK) → on-screen pointer that taps / hovers / scrolls anything
  *  - side menu (hold BACK or press MENU) → phone-remote QR code, pointer, trailers, ad blocker, reload, exit
@@ -75,7 +75,7 @@ import java.util.regex.Pattern;
  */
 public class MainActivity extends Activity implements PageInterceptor.ConfigSource, RemoteServer.Handler, CursorView.Listener {
     private static final String TAG = "NetOutTV";
-    static final String HOME_URL = "https://netout.pages.dev/home";
+    static final String HOME_URL = "https://7movies.la/";
     private static final long LONG_PRESS_MS = 650;
 
     private final Handler ui = new Handler(Looper.getMainLooper());

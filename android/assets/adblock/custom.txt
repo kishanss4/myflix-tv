@@ -1,5 +1,5 @@
 # NetOut TV — extra block list (one domain per line, subdomains included).
-# Observed on netout.pages.dev / its players during testing:
+# Observed on 7movies.la / its players during testing:
 hai8g.com
 rtmark.net
 ormoluschuvash.click

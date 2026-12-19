@@ -1,6 +1,6 @@
 /*
  * NetOut TV layer.
- * Injected as the very first <script> of every netout.pages.dev page by the Android app
+ * Injected as the very first <script> of every 7movies.la page by the Android app
  * (PageInterceptor), so it runs before any of the site's own code.
  *
  * Responsibilities
