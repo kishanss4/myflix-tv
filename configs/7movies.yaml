@@ -99,6 +99,15 @@ block_extra:
   - adf.ly
   - shorte.st
   - ouo.io
+  # ad networks seen on 7movies.la:
+  - psychonassoil.com
+  - tedserosae.click
+  - fcyjacktar.cyou
+  - vinnyvower.cfd
+  - tergalogreishburiti.cfd
+  - estuantstanze.rest
+  - limitybalagannod.cfd
+  - wedrillock.cyou
 
 routes:
   home: /
@@ -169,10 +178,6 @@ spa: true                        # report pushState / popstate route changes
 injection:                       # early-connection hints placed in <head> of site pages
   preconnect:
     - href: https://image.tmdb.org
-    - href: https://db.wecollege.net
-      crossorigin: true
-    - href: https://raw.githubusercontent.com
-      crossorigin: true
   dns_prefetch:
     - https://embed.vidrift.net
     - https://vidout.pages.dev

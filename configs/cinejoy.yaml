@@ -11,6 +11,9 @@ host: cinejoy.pk
 # Never blocked: the site, its catalogue API, image CDN and video players / CDNs.
 allow:
   - cinejoy.pk
+  - api.themoviedb.org
+  - wing.st
+  - lightspeed.st
   - vidout.pages.dev
   - image.tmdb.org
   - db.wecollege.net
@@ -169,7 +172,14 @@ spa: true                        # report pushState / popstate route changes
 injection:                       # early-connection hints placed in <head> of site pages
   preconnect:
     - href: https://image.tmdb.org
-  dns_prefetch: []
+    - href: https://api.themoviedb.org
+      crossorigin: true
+    - href: https://server2.wing.st
+      crossorigin: true
+  dns_prefetch:
+    - https://lightspeed.st
+    - https://subs2.wing.st
+    - https://lists2.wing.st
 
 play:
   entry:                         # deep link per type

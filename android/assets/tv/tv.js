@@ -958,7 +958,16 @@
     }
     return null;
   }
-  function isPlayer() { return !!playerFrame(); }
+  // Some sites play in the page itself, not in an iframe: a film-length <video> filling the screen. The length
+  // test keeps short, looping home-page trailers from switching the remote into player mode.
+  function pageVideo() {
+    if (IS_FRAME || playerFrame()) return null;
+    var v = mainVideo();
+    if (!v || v.loop || !(v.duration > 600)) return null;
+    var r = v.getBoundingClientRect();
+    return r.width * r.height > 0.6 * innerWidth * innerHeight ? v : null;
+  }
+  function isPlayer() { return !!(playerFrame() || pageVideo()); }
 
   function back() {
     lastKeyAt = Date.now();
@@ -969,6 +978,7 @@
     if (ae && isText(ae)) { ae.blur(); pushState(); return 'handled'; }
     if (cur && hoverTarget(cur)) { fireMouse(cur, 'mouseout'); fireMouse(cur, 'mouseleave'); }
 
+    if (pageVideo()) { if (!frameBack()) closePlayer(); return 'handled'; } // menu first, then the player
     if (isPlayer()) {
       hideUnderPlayer(false);
       var pf = playerFrame();
@@ -1029,6 +1039,9 @@
       else if (d.__tvreply) nat('playerReply', d.__tvreply);
       else if (d.__tvreload) { var pf1 = playerFrame(); if (pf1 && e.source === pf1.contentWindow) reloadPlayer(pf1, +d.__tvreload.t || 0); }
     });
+    // Tell the app when an in-page video starts or goes away, and report its position to the phone.
+    ['durationchange', 'emptied', 'playing'].forEach(function (t) { document.addEventListener(t, function () { pushStateSoon(); }, true); });
+    setInterval(function () { if (pageVideo()) nat('player', playerInfo()); }, 1000);
   }
   // Stalled stream that the player could not recover by itself: reload the player and resume.
   var reloadState = { at: 0, count: 0, resumeT: null };
@@ -1050,6 +1063,10 @@
     var t0 = Date.now();
     (function attempt() {
       var pf = playerFrame();
+      if (pageVideo()) {
+        runCmd(o).then(function (r) { nat('playerReply', r); }, function (err) { nat('playerReply', { id: o.id, ok: false, error: String(err) }); });
+        return;
+      }
       if (pf && helperWindows.has(pf.contentWindow)) {
         try { pf.contentWindow.postMessage({ __tvcmd: o }, '*'); } catch (e) { nat('playerReply', { id: o.id, ok: false, error: 'player unreachable' }); }
         return;
@@ -1062,6 +1079,7 @@
 
   function playerKey(k) {
     var pf = playerFrame();
+    if (!pf && pageVideo()) { frameKey(String(k)); return 'ok'; }
     if (!pf) return 'noplayer';
     if (!helperWindows.has(pf.contentWindow)) return 'nohelper';
     try { pf.contentWindow.postMessage({ __tvk: String(k) }, '*'); } catch (e) { return 'nohelper'; }

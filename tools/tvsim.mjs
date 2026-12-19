@@ -66,7 +66,10 @@ export async function launch({ headless = true, trailers = false, unreachable = 
       return route.fulfill({ status: 200, contentType: f.endsWith('.css') ? 'text/css' : 'application/javascript', body });
     }
     // Player iframes (same rule as PageInterceptor.isPlayerDocument): inject the TV layer in frame mode.
-    if (req.isNavigationRequest() && req.frame() !== req.frame().page()?.mainFrame() && !/youtube|google/.test(u.host)) {
+    // a pop-up's first navigation has no frame yet and req.frame() throws: abort it, as the app refuses pop-ups
+    let frame = null;
+    if (req.isNavigationRequest()) { try { frame = req.frame(); } catch (e) { return route.abort(); } }
+    if (frame && frame !== frame.page()?.mainFrame() && !/youtube|google/.test(u.host)) {
       const resp = await route.fetch().catch(() => null);
       if (!resp) return route.abort();
       const ct = resp.headers()['content-type'] || '';
@@ -99,7 +102,8 @@ export async function launch({ headless = true, trailers = false, unreachable = 
   page = await ctx.newPage();
   const tv = {
     page, log, browser,
-    async goto(p = HOME_PATH) { await page.goto(SITE + p, { waitUntil: 'domcontentloaded', timeout: 60000 }); },
+    async goto(p = HOME_PATH) { if (p === '/home') p = HOME_PATH; // the older scripts name the original site's home
+      await page.goto(SITE + p, { waitUntil: 'domcontentloaded', timeout: 60000 }); },
     async key(dir, n = 1, wait = 380) { for (let i = 0; i < n; i++) { await page.evaluate(d => window.__tv.key(d, false), dir); await page.waitForTimeout(wait); } },
     async ok(wait = 1200) { await page.evaluate(() => window.__tv.ok()); await page.waitForTimeout(wait); },
     async back(wait = 1000) { const r = await page.evaluate(() => window.__tv.back()); await page.waitForTimeout(wait); return r; },

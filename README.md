@@ -213,6 +213,7 @@ same HTML rewrite, same `tv.js` / `tv.css`, same player-frame injection, same ad
 
 | Script | Covers |
 |---|---|
+| `tools/scenario_playback.mjs` | Any site config: a film plays, remote pause / resume / seek, phone info, Back |
 | `tools/scenario_nav.mjs` | Boot focus, rows and row memory, title page focus, Back, header |
 | `tools/scenario_play.mjs` | Play → player → Back, phone "play episode", season picker, search |
 | `tools/scenario_player.mjs` | Inside the player: pause/resume, seek, controls, Audio & Subtitles menu, Back order |
