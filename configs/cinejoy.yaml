@@ -1,0 +1,179 @@
+# Site config for the TV app. Read by tools/gen_site_config.py at build time:
+#   ./build.sh tv --config configs/7movies.yaml   (this file is the default)
+
+name: CINEJOY
+applicationId: com.cinejoy.tv
+icon: configs/icons/7movies      # folder holding mipmap-*/ic_launcher.png
+
+home: https://cinejoy.pk/
+host: cinejoy.pk
+
+# Never blocked: the site, its catalogue API, image CDN and video players / CDNs.
+allow:
+  - cinejoy.pk
+  - vidout.pages.dev
+  - image.tmdb.org
+  - db.wecollege.net
+  - api.cinewave.qzz.io
+  - vidrift.net
+  - raw.githubusercontent.com
+  - rpmvid.com
+  - rpmplay.me
+  - vidy.st
+  - milkyway.cymru
+  - theintrodb.org
+  - cdnjs.cloudflare.com
+  - fonts.googleapis.com
+  - fonts.gstatic.com
+  - jsdelivr.net
+  - unpkg.com
+  - jio.com
+  - workers.dev
+  - nflxso.net
+  - nflxext.com
+  - ytimg.com
+  - youtube.com
+  - googlevideo.com
+  - placehold.co
+  - ipapi.co
+
+# Blocked on top of assets/adblock/hosts.txt (subdomains included).
+block_extra:
+  # NetOut TV — extra block list (one domain per line, subdomains included).
+  # Observed on 7movies.la / its players during testing:
+  - hai8g.com
+  - rtmark.net
+  - ormoluschuvash.click
+  - googletagmanager.com
+  - google-analytics.com
+  - cloudflareinsights.com
+  - doubleclick.net
+  - googlesyndication.com
+  - googleadservices.com
+  # Pop-under / redirect ad networks commonly used by streaming embeds:
+  - propellerads.com
+  - propellerclick.com
+  - onclickads.net
+  - onclkds.com
+  - onclickperformance.com
+  - popads.net
+  - popcash.net
+  - popmyads.com
+  - poptm.com
+  - adsterra.com
+  - adsterratech.com
+  - highperformanceformat.com
+  - profitablecpmrate.com
+  - profitableratecpm.com
+  - effectiveratecpm.com
+  - exoclick.com
+  - exosrv.com
+  - exdynsrv.com
+  - juicyads.com
+  - hilltopads.net
+  - hilltopads.com
+  - clickadu.com
+  - monetag.com
+  - a-ads.com
+  - adcash.com
+  - adskeeper.com
+  - adskeeper.co.uk
+  - mgid.com
+  - revcontent.com
+  - taboola.com
+  - outbrain.com
+  - trafficjunky.net
+  - trafficstars.com
+  - tsyndicate.com
+  - clickaine.com
+  - galaksion.com
+  - pushame.com
+  - pushwhy.com
+  - richpush.co
+  - evadav.com
+  - dolohen.com
+  - acint.net
+  - bidvertiser.com
+  - admaven.com
+  - ad-maven.com
+  - adf.ly
+  - shorte.st
+  - ouo.io
+
+routes:
+  home: /
+  browse: /movies
+  search: /search
+  service_worker:                # answered with 404 on the site host
+    - /serviceworker.js
+    - /sw.js
+
+# CSS selectors and element ids the TV layer (tv.js) uses on the site.
+selectors:
+  focusable:                     # what the remote can select
+    - 'a[href]'
+    - 'button'
+    - 'input'
+    - 'select'
+    - 'textarea'
+    - 'summary'
+    - '[onclick]'
+    - '[role="button"]'
+    - '[role="link"]'
+    - '[role="tab"]'
+    - '[role="menuitem"]'
+    - '[tabindex]:not([tabindex="-1"])'
+    - '.tmdb-movie-card'
+    - '.result-item'
+    - '.nav-item'
+    - '.card'
+    - '.episode-item'
+  exclude:                       # what the remote skips
+    - '.scroll-button'
+    - '.scroll-button-scrims'
+    - '#hover-preview'
+    - '#hover-preview *'
+    - '#phModal'
+    - '#phModal *'
+    - '.tv-ui'
+    - '.tv-ui *'
+    - '[aria-hidden="true"]'
+    - '[disabled]'
+    - 'input[type="hidden"]'
+    - 'input[type="file"]'
+  preferred:                     # first focus, in priority order
+    - '#modal-play'
+    - '.search-result-item'
+    - '.result-item'
+    - '#gms-play-button'
+    - '.select-prof-btn.user-one'
+  closers: '.player-close, .modal-close, #close-search, .report-close-btn, .ph-close, [aria-label="Close"], [aria-label="close"], .close-btn, .close-button'
+  player_close: '.player-close'
+  profile: '.select-prof-btn'
+  title: '.title-main, .lb-name, .video-title, [class*="title"] h1'
+  modal_title: modal-title       # element id
+  modal_year: modal-year         # element id
+  nav_home: nav-home             # element id
+  series_attr: data-series-id
+
+images:
+  downsample:                    # oversized originals are swapped for smaller renditions
+    host: image.tmdb.org
+    from: /t/p/original/
+    to: /t/p/
+    png: w500
+    other: w1280
+
+spa: true                        # report pushState / popstate route changes
+
+injection:                       # early-connection hints placed in <head> of site pages
+  preconnect:
+    - href: https://image.tmdb.org
+  dns_prefetch: []
+
+play:
+  entry:                         # deep link per type
+    movie: '/movie/{id}'
+    tv: '/series/{id}'
+  param: movie|tv                # query params that mean a title is open
+  selector: '#modal-play'

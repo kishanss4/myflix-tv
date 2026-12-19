@@ -3,7 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, devices } from 'playwright';
-import { launch } from './tvsim.mjs';
+import { launch, CHANNEL } from './tvsim.mjs';
 const DIR = 'android/assets/phone', OUT = 'tests/shots';
 const tv = await launch(); const tp = tv.page;
 await tv.goto('/home'); await tp.waitForTimeout(6000);
@@ -33,7 +33,7 @@ const srv = http.createServer(async (req, res) => {
   res.end(fs.readFileSync(f));
 }).listen(18081);
 
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await chromium.launch({ channel: CHANNEL });
 const phone = await (await browser.newContext({ ...devices['Pixel 7'] })).newPage();
 phone.on('pageerror', e => console.log('PHONE PAGEERR', e.message));
 await phone.goto('http://127.0.0.1:18081/'); await phone.waitForTimeout(2500);

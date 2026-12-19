@@ -101,8 +101,8 @@ block_extra:
   - ouo.io
 
 routes:
-  home: /home
-  browse: /browse
+  home: /
+  browse: /movies
   search: /search
   service_worker:                # answered with 404 on the site host
     - /serviceworker.js
@@ -179,6 +179,8 @@ injection:                       # early-connection hints placed in <head> of si
     - https://cdn.milkyway.cymru
 
 play:
-  entry: /home                   # deep link: <entry>?<movie|tv>=<id>
+  entry:                         # deep link per type
+    movie: '/movie/{id}'
+    tv: '/tv/{id}'
   param: movie|tv                # query params that mean a title is open
   selector: '#modal-play'

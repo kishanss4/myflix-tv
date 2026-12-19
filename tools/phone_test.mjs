@@ -3,6 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, devices } from 'playwright';
+import { CHANNEL } from './tvsim.mjs';
 const DIR = 'android/assets/phone';
 const cmds = [];
 const srv = http.createServer((req, res) => {
@@ -13,7 +14,7 @@ const srv = http.createServer((req, res) => {
   res.setHeader('Content-Type', f.endsWith('.js') ? 'application/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html');
   res.end(fs.readFileSync(f));
 }).listen(18080);
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await chromium.launch({ channel: CHANNEL });
 const ctx = await browser.newContext({ ...devices['Pixel 7'] });
 const page = await ctx.newPage();
 page.on('pageerror', e => console.log('PAGEERR', e.message));

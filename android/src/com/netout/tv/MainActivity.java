@@ -125,6 +125,11 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (!SiteConfig.isSelected()) { // several sites in this APK: ask which one first
+            startActivity(new android.content.Intent(this, PickerActivity.class));
+            finish();
+            return;
+        }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         prefs = getSharedPreferences("netout", MODE_PRIVATE);
 
@@ -959,7 +964,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
         l.setGravity(Gravity.CENTER);
         l.setBackgroundColor(Color.BLACK);
         TextView logo = new TextView(this);
-        logo.setText("NETOUT");
+        logo.setText(SiteConfig.NAME.toUpperCase(java.util.Locale.ROOT));
         logo.setTextColor(0xFFE50914);
         logo.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
         logo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 54);
@@ -1083,7 +1088,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
         menu.setClickable(true);
 
         TextView title = new TextView(this);
-        title.setText("NETOUT");
+        title.setText(SiteConfig.NAME.toUpperCase(java.util.Locale.ROOT));
         title.setTextColor(0xFFE50914);
         title.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
@@ -1116,7 +1121,14 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
         TextView home = menuButton("Go to Home", v -> { hideMenu(); setCursorMode(false); exitFullscreen(); js("__tv.home()", null); });
         TextView reload = menuButton("Reload", v -> { hideMenu(); reloadFresh(); });
         TextView exit = menuButton("Exit app", v -> finish());
-        for (TextView t : new TextView[]{menuPointer, menuTrailers, menuAdblock, home, reload, exit}) {
+        java.util.List<TextView> buttons = new java.util.ArrayList<>(java.util.Arrays.asList(menuPointer, menuTrailers, menuAdblock, home, reload));
+        if (SiteConfig.SITES.length > 1) buttons.add(menuButton("Switch site", v -> {
+            SiteConfig.unselect();
+            startActivity(new android.content.Intent(this, PickerActivity.class));
+            finish();
+        }));
+        buttons.add(exit);
+        for (TextView t : buttons) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = dp(8);
             items.addView(t, lp);

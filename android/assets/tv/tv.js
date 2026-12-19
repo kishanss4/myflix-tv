@@ -1132,7 +1132,8 @@
     var wasProfile = ensureProfile();
     setTimeout(function () {
       if (typeof window.openModal !== 'function') {
-        location.href = PLAY.entry + '?' + type + '=' + id;
+        // entry is either one page taking ?movie=ID / ?tv=ID, or a path per type such as /movie/{id}
+        location.href = typeof PLAY.entry === 'string' ? PLAY.entry + '?' + type + '=' + id : PLAY.entry[type].replace('{id}', id);
         return;
       }
       // Leave the player first so the modal is visible.

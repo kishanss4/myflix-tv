@@ -13,13 +13,17 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSETS = path.resolve(HERE, '../android/assets');
-const SITE = 'https://netout.pages.dev';
 
 // Site values, from the same config the build uses (override with SITE_CONFIG=<file>).
 const CFG = JSON.parse(execFileSync(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
   ['-c', 'import json,sys,yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1], encoding="utf-8"))))',
     process.env.SITE_CONFIG || path.resolve(HERE, '../configs/7movies.yaml')], { encoding: 'utf8' }));
 const TV_SITE = { routes: CFG.routes, selectors: CFG.selectors, spa: CFG.spa, play: CFG.play };
+export const SITE = new URL(CFG.home).origin;
+export const HOME_PATH = new URL(CFG.home).pathname;
+export const CONFIG = CFG;
+// Chrome where installed; Windows always has Edge (same engine). Override with PW_CHANNEL.
+export const CHANNEL = process.env.PW_CHANNEL || (process.platform === 'win32' ? 'msedge' : 'chrome');
 
 export const AD_HOSTS = CFG.block_extra;
 function blocked(host) {
@@ -38,8 +42,10 @@ export function rewriteHtml(html, scale = 1) {
 }
 
 export async function launch({ headless = true, trailers = false, unreachable = [] } = {}) {
-  const browser = await chromium.launch({ channel: 'chrome', headless });
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
+  const browser = await chromium.launch({ channel: CHANNEL, headless });
+  // same user agent as MainActivity.desktopUserAgent
+  const userAgent = `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${browser.version()} Safari/537.36`;
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5, userAgent });
   const log = { native: [], blockedReq: 0, popups: 0 };
   await ctx.exposeBinding('__natLog', (_src, m, a) => { log.native.push([m, a]); });
   await ctx.addInitScript(() => {
@@ -55,7 +61,7 @@ export async function launch({ headless = true, trailers = false, unreachable = 
     if (u.pathname.startsWith('/__tvapp__/')) {
       const f = u.pathname.slice('/__tvapp__/'.length);
       let body = fs.readFileSync(f === 'tv.js' && process.env.TVJS ? process.env.TVJS : path.join(ASSETS, 'tv', f), 'utf8');
-      const isSite = u.host === 'netout.pages.dev';
+      const isSite = u.host === CFG.host;
       if (f === 'tv.js') body = `window.__TV_CFG=${JSON.stringify(isSite ? { token: 'sim', trailers, site: TV_SITE } : { frame: true, site: TV_SITE })};\n` + body;
       return route.fulfill({ status: 200, contentType: f.endsWith('.css') ? 'text/css' : 'application/javascript', body });
     }
@@ -71,8 +77,8 @@ export async function launch({ headless = true, trailers = false, unreachable = 
       }
       return route.fulfill({ response: resp });
     }
-    if (u.host === 'netout.pages.dev') {
-      if (u.pathname === '/serviceworker.js') return route.fulfill({ status: 404, body: '' });
+    if (u.host === CFG.host) {
+      if (CFG.routes.service_worker.includes(u.pathname)) return route.fulfill({ status: 404, body: '' });
       if (req.isNavigationRequest() && req.frame() === req.frame().page()?.mainFrame()) {
         const resp = await route.fetch();
         const ct = resp.headers()['content-type'] || '';
@@ -93,7 +99,7 @@ export async function launch({ headless = true, trailers = false, unreachable = 
   page = await ctx.newPage();
   const tv = {
     page, log, browser,
-    async goto(p = '/home') { await page.goto(SITE + p, { waitUntil: 'domcontentloaded', timeout: 60000 }); },
+    async goto(p = HOME_PATH) { await page.goto(SITE + p, { waitUntil: 'domcontentloaded', timeout: 60000 }); },
     async key(dir, n = 1, wait = 380) { for (let i = 0; i < n; i++) { await page.evaluate(d => window.__tv.key(d, false), dir); await page.waitForTimeout(wait); } },
     async ok(wait = 1200) { await page.evaluate(() => window.__tv.ok()); await page.waitForTimeout(wait); },
     async back(wait = 1000) { const r = await page.evaluate(() => window.__tv.back()); await page.waitForTimeout(wait); return r; },

@@ -1,6 +1,6 @@
 // Soak test: drives the TV app pipeline (tvsim) with remote keys + phone actions for N minutes,
 // checking invariants after every step.   node tools/soak.mjs [minutes=8] [outDir=tests/soak]
-import { launch } from './tvsim.mjs';
+import { launch, SITE } from './tvsim.mjs';
 import fs from 'node:fs';
 
 const MINUTES = +(process.argv[2] || 8);
@@ -31,7 +31,7 @@ async function check(cycle, what) {
   stats.steps++;
   const s = await st();
   const url = p.url();
-  if (!url.startsWith('https://netout.pages.dev/')) fail(cycle, `left the site: ${url} (${what})`);
+  if (!url.startsWith(SITE + '/')) fail(cycle, `left the site: ${url} (${what})`);
   if (tv.log.popups > 0) fail(cycle, `popup opened (${what})`);
   if (!s.player) {
     const f = await p.evaluate(() => {

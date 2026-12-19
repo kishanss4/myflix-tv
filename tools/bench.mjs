@@ -1,6 +1,6 @@
 // Smoothness benchmark: original site vs the app pipeline, same actions, CPU throttled 4x (≈ TV box).
 import { chromium } from 'playwright';
-import { launch } from './tvsim.mjs';
+import { launch, CHANNEL, CONFIG } from './tvsim.mjs';
 const THROTTLE = +(process.argv[2] || 4);
 
 const FRAME_PROBE = () => {
@@ -39,14 +39,14 @@ async function actions(page, viaKeys) {
 async function cdpThrottle(page) { const c = await page.context().newCDPSession(page); await c.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE }); return c; }
 
 // ---- A: original site (as the TV browser loads it) ----
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await chromium.launch({ channel: CHANNEL });
 const ctxA = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
 await ctxA.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = q => /display-mode/.test(q) ? Object.defineProperty(mm('all'), 'matches', { value: true }) : mm(q); });
 const pa = await ctxA.newPage();
 let bytesA = 0, imgA = 0;
 pa.on('response', async r => { if (r.request().resourceType() === 'image') { imgA++; const l = +(r.headers()['content-length'] || 0); bytesA += l; } });
 await pa.addInitScript(FRAME_PROBE);
-await pa.goto('https://netout.pages.dev/home', { waitUntil: 'domcontentloaded' });
+await pa.goto(CONFIG.home, { waitUntil: 'domcontentloaded' });
 await pa.waitForTimeout(4000); await pa.click('button.select-prof-btn.user-one').catch(() => {}); await pa.waitForTimeout(5000);
 await cdpThrottle(pa);
 const resA = await actions(pa, false);

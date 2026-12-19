@@ -7,6 +7,7 @@
 /build/
 /output/*.apk
 /output/*.idsig
+/output/release/
 # Generated from configs/*.yaml by tools/gen_site_config.py
 /android/gen/
 

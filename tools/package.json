@@ -3,6 +3,7 @@
   "version": "1.1.0",
   "description": "TV simulator and tests for the NetOut TV app (Playwright + Chrome)",
   "scripts": {
+    "test:smoke": "cd .. && node tools/scenario_smoke.mjs",
     "test:nav": "cd .. && node tools/scenario_nav.mjs",
     "test:play": "cd .. && node tools/scenario_play.mjs",
     "test:player": "cd .. && node tools/scenario_player.mjs",

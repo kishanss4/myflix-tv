@@ -17,6 +17,12 @@ OUT="$HERE/output"
 KEYSTORE="$HERE/android/netout-release.keystore"
 mkdir -p "$OUT"
 
+# Windows (Git Bash): d8 / apksigner are .bat files, and the Windows JDK cannot read /d/... paths
+# from @list files.
+D8="$BT/d8"; [ -f "$D8" ] || D8="$BT/d8.bat"
+APKSIGNER="$BT/apksigner"; [ -f "$APKSIGNER" ] || APKSIGNER="$BT/apksigner.bat"
+native_paths() { if command -v cygpath >/dev/null 2>&1; then cygpath -m -f -; else cat; fi; }
+
 if [ ! -f "$KEYSTORE" ]; then
   "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KEYSTORE" -alias netout -keyalg RSA -keysize 2048 \
     -validity 10000 -storepass netout123 -keypass netout123 -dname "CN=NetOut TV, O=Personal, C=IN" >/dev/null 2>&1
@@ -53,24 +59,25 @@ build_apk() {
   echo "[3/6] javac"
   local SRCDIRS=("$SRC/src" "$B/gen")
   [ -d "$SRC/gen" ] && SRCDIRS+=("$SRC/gen/SiteConfig.java")
-  find "${SRCDIRS[@]}" -name '*.java' > "$B/sources.txt"
+  find "${SRCDIRS[@]}" -name '*.java' | native_paths > "$B/sources.txt"
   "$JAVA_HOME/bin/javac" -source 8 -target 8 -encoding UTF-8 -Xlint:-options -nowarn \
     -bootclasspath "$PLATFORM:$BT/core-lambda-stubs.jar" -classpath "${CP#:}" \
     -d "$B/classes" @"$B/sources.txt"
 
   echo "[4/6] d8 (dex)"
-  find "$B/classes" -name '*.class' > "$B/classes.txt"
-  "$BT/d8" --release --min-api 24 --lib "$PLATFORM" --output "$B/dex" @"$B/classes.txt" "${JARS[@]}"
+  find "$B/classes" -name '*.class' | native_paths > "$B/classes.txt"
+  "$D8" --release --min-api 24 --lib "$PLATFORM" --output "$B/dex" @"$B/classes.txt" "${JARS[@]}"
 
   echo "[5/6] package + align"
   cp "$B/base.apk" "$B/unaligned.apk"
-  (cd "$B/dex" && zip -q -j "$B/unaligned.apk" classes*.dex)
+  if command -v zip >/dev/null 2>&1; then (cd "$B/dex" && zip -q -j "$B/unaligned.apk" classes*.dex)
+  else (cd "$B/dex" && "$JAVA_HOME/bin/jar" uf "$B/unaligned.apk" classes*.dex); fi
   "$BT/zipalign" -f -p 4 "$B/unaligned.apk" "$B/aligned.apk"
 
   echo "[6/6] sign"
-  "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias netout --ks-pass pass:netout123 --key-pass pass:netout123 \
+  "$APKSIGNER" sign --ks "$KEYSTORE" --ks-key-alias netout --ks-pass pass:netout123 --key-pass pass:netout123 \
     --v1-signing-enabled true --v2-signing-enabled true --v4-signing-enabled false --out "$OUT/$APK_NAME" "$B/aligned.apk"
-  "$BT/apksigner" verify "$OUT/$APK_NAME"
+  "$APKSIGNER" verify "$OUT/$APK_NAME"
   ls -la "$OUT/$APK_NAME"
   echo "OK → $OUT/$APK_NAME"
 }

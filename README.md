@@ -290,6 +290,21 @@ app-test/
 └─ toolchain/                  JDK + Android SDK (local only, git-ignored)
 ```
 
+## Sites and releases
+
+| Config | APK | Notes |
+|---|---|---|
+| `configs/7movies.yaml`, `configs/cinejoy.yaml`, `configs/vivarium.yaml` | one app per site | |
+| `configs/all.yaml` | one app with a "Choose a site" screen (MENU → Switch site) | |
+
+```bash
+./release.sh                          # smoke-test each site, then export to output/release/
+./release.sh --skip-test vivarium     # for a site the test browser cannot load; file is marked -UNTESTED
+SITE_CONFIG=configs/cinejoy.yaml node tools/scenario_smoke.mjs   # just the test
+```
+
+The other `tools/scenario_*.mjs` scripts were written for the original site's pages.
+
 ## Customising
 
 | Want to… | Change |

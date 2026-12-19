@@ -92,6 +92,8 @@ final class PageInterceptor {
         if (host.equals(SiteConfig.HOST)) {
             String path = path0;
             for (String sw : SiteConfig.SERVICE_WORKER_ROUTES) if (path.equals(sw)) return empty(404);
+            // Bot-check (Anubis) endpoints are single-use: only the WebView may request them.
+            if (path.startsWith("/.within.website/")) return null;
             if (req.isForMainFrame() && "GET".equalsIgnoreCase(req.getMethod())) {
                 try {
                     return fetchSitePage(req);
@@ -174,7 +176,7 @@ final class PageInterceptor {
      */
     private WebResourceResponse fetchSitePage(WebResourceRequest req) throws Exception {
         String path = req.getUrl().getPath() == null ? "/" : req.getUrl().getPath();
-        java.io.File cached = new java.io.File(pageCacheDir, "p" + path.replaceAll("[^A-Za-z0-9]", "_") + ".html");
+        java.io.File cached = new java.io.File(pageCacheDir, "p" + (SiteConfig.HOST + path).replaceAll("[^A-Za-z0-9]", "_") + ".html");
         boolean reload = false;
         for (Map.Entry<String, String> h : req.getRequestHeaders().entrySet()) {
             if (h.getKey().equalsIgnoreCase("Cache-Control") && (h.getValue().contains("no-cache") || h.getValue().contains("max-age=0"))) reload = true;
@@ -227,7 +229,8 @@ final class PageInterceptor {
         try (InputStream in = c.getInputStream()) {
             raw = readAll(in);
         }
-        if (raw.length > 1000) {
+        // A bot-check interstitial (Anubis) is single-use: caching it would replay a stale challenge.
+        if (raw.length > 1000 && !new String(raw, StandardCharsets.UTF_8).contains("/.within.website/")) {
             try {
                 java.io.File tmp = new java.io.File(cached.getPath() + ".tmp");
                 try (java.io.FileOutputStream fo = new java.io.FileOutputStream(tmp)) { fo.write(raw); }
