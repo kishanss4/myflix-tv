@@ -11,6 +11,7 @@ host: vivarium.st
 # Never blocked: the site, its catalogue API, image CDN and video players / CDNs.
 allow:
   - vivarium.st
+  - itsmeowenthankyouforyourservice.online
   - vidout.pages.dev
   - image.tmdb.org
   - db.wecollege.net
@@ -99,12 +100,17 @@ block_extra:
   - adf.ly
   - shorte.st
   - ouo.io
+  # ad networks seen on vivarium.st:
+  - r1mypwltvb6bk8n.cfd
+  - luugy.com
+  - vinnyvower.cfd
+  - poopswreathsmalpais.cyou
 
-# UNVERIFIED: the site's bot check keeps the test browser on a splash screen, so routes,
-# selectors and deep links below have not been checked against its pages.
+# Checked in the app on an Android TV emulator. The site's bot check keeps desktop test browsers out,
+# so the simulator cannot test it.
 routes:
   home: /
-  browse: /
+  browse: /browse/movie
   search: /search
   service_worker:                # answered with 404 on the site host
     - /serviceworker.js
@@ -131,6 +137,7 @@ selectors:
     - '.card'
     - '.episode-item'
   exclude:                       # what the remote skips
+    - '[class*="__featureHead"]'   # hero title art: same target as Details, and it rotates
     - '.scroll-button'
     - '.scroll-button-scrims'
     - '#hover-preview'
@@ -144,6 +151,7 @@ selectors:
     - 'input[type="hidden"]'
     - 'input[type="file"]'
   preferred:                     # first focus, in priority order
+    - 'a[class*="__play"]:not([tabindex="-1"])'   # hero / title Play (idle carousel slides are -1)
     - '#modal-play'
     - '.search-result-item'
     - '.result-item'
@@ -169,11 +177,13 @@ images:
 spa: true                        # report pushState / popstate route changes
 
 injection:                       # early-connection hints placed in <head> of site pages
-  preconnect:
-    - href: https://image.tmdb.org
-  dns_prefetch: []
+  preconnect: []
+  dns_prefetch:
+    - https://itsmeowenthankyouforyourservice.online
 
 play:
-  entry: /                       # unverified
+  entry:                         # deep link per type
+    movie: '/m/{id}'
+    tv: '/s/{id}'
   param: movie|tv                # query params that mean a title is open
   selector: '#modal-play'

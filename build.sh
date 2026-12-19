@@ -50,11 +50,9 @@ build_apk() {
   fi
   "$BT/aapt2" compile --dir "$RES" -o "$B/res/res.zip"
 
-  echo "[2/6] link manifest + resources + assets"
-  local ASSETS=()
-  if [ -d "$SRC/assets" ] && [ -n "$(ls -A "$SRC/assets" 2>/dev/null)" ]; then ASSETS=(-A "$SRC/assets"); fi
+  echo "[2/6] link manifest + resources"
   "$BT/aapt2" link -o "$B/base.apk" -I "$PLATFORM" --manifest "$SRC/AndroidManifest.xml" \
-    "${ASSETS[@]}" "${RENAME[@]}" --java "$B/gen" --min-sdk-version 24 --target-sdk-version 34 "$B/res/res.zip"
+    "${RENAME[@]}" --java "$B/gen" --min-sdk-version 24 --target-sdk-version 34 "$B/res/res.zip"
 
   echo "[3/6] javac"
   local SRCDIRS=("$SRC/src" "$B/gen")
@@ -72,12 +70,26 @@ build_apk() {
   cp "$B/base.apk" "$B/unaligned.apk"
   if command -v zip >/dev/null 2>&1; then (cd "$B/dex" && zip -q -j "$B/unaligned.apk" classes*.dex)
   else (cd "$B/dex" && "$JAVA_HOME/bin/jar" uf "$B/unaligned.apk" classes*.dex); fi
+  # Assets are added here, not with aapt2 -A: on Windows aapt2 stores them as assets/tv\tv.js, which
+  # Android cannot find.
+  if [ -d "$SRC/assets" ] && [ -n "$(ls -A "$SRC/assets" 2>/dev/null)" ]; then
+    mkdir -p "$B/stage" && cp -r "$SRC/assets" "$B/stage/"
+    if command -v zip >/dev/null 2>&1; then (cd "$B/stage" && zip -q -r "$B/unaligned.apk" assets)
+    else (cd "$B/stage" && "$JAVA_HOME/bin/jar" uf "$B/unaligned.apk" assets); fi
+  fi
   "$BT/zipalign" -f -p 4 "$B/unaligned.apk" "$B/aligned.apk"
 
   echo "[6/6] sign"
   "$APKSIGNER" sign --ks "$KEYSTORE" --ks-key-alias netout --ks-pass pass:netout123 --key-pass pass:netout123 \
     --v1-signing-enabled true --v2-signing-enabled true --v4-signing-enabled false --out "$OUT/$APK_NAME" "$B/aligned.apk"
   "$APKSIGNER" verify "$OUT/$APK_NAME"
+  # every source asset must be in the APK under the exact path the app opens
+  if [ -d "$SRC/assets" ]; then
+    local listed; listed="$("$JAVA_HOME/bin/jar" tf "$OUT/$APK_NAME" | tr -d '\r')"
+    (cd "$SRC" && find assets -type f) | while read -r f; do
+      grep -qxF "$f" <<<"$listed" || { echo "ERROR: $APK_NAME is missing $f" >&2; exit 1; }
+    done
+  fi
   ls -la "$OUT/$APK_NAME"
   echo "OK → $OUT/$APK_NAME"
 }

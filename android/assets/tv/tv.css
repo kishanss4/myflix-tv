@@ -92,3 +92,8 @@ html.tv-cursor .tvf { transform: none !important; filter: none !important; }
 
 /* Page content hidden behind a full-screen video: not rendered while the video plays. */
 .tv-under { visibility: hidden !important; content-visibility: hidden !important; }
+
+/* in-page player stretched to the screen (tv.js fillScreen) */
+[data-tv-fill] { position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important;
+  max-width: none !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important; z-index: 2147483000 !important; background: #000 !important; }
+[data-tv-fill] video, video[data-tv-fill] { width: 100% !important; height: 100% !important; object-fit: contain !important; }

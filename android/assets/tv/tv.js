@@ -157,6 +157,18 @@
   } catch (e) { /* ignore */ }
 
   // Notify native about SPA route changes.
+  // Keep the app's 1280 px layout: some sites add their own viewport tag after loading, which would replace it.
+  if (!IS_FRAME) try {
+    var appViewport = document.querySelector('meta[name="viewport"]');
+    if (appViewport && /width=1280/.test(appViewport.content)) {
+      var wantViewport = appViewport.content;
+      new MutationObserver(function () {
+        var all = document.querySelectorAll('meta[name="viewport"]');
+        for (var i = 0; i < all.length; i++) if (all[i].content !== wantViewport) all[i].content = wantViewport;
+      }).observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] });
+    }
+  } catch (e) { /* ignore */ }
+
   if (!IS_FRAME && SITE.spa) ['pushState', 'replaceState'].forEach(function (name) {
     var orig = history[name];
     history[name] = function () {
@@ -965,7 +977,7 @@
     var v = mainVideo();
     if (!v || v.loop || !(v.duration > 600)) return null;
     var r = v.getBoundingClientRect();
-    return r.width * r.height > 0.6 * innerWidth * innerHeight ? v : null;
+    return r.width * r.height > 0.35 * innerWidth * innerHeight ? v : null; // a theater layout is ~45%
   }
   function isPlayer() { return !!(playerFrame() || pageVideo()); }
 
@@ -1041,7 +1053,24 @@
     });
     // Tell the app when an in-page video starts or goes away, and report its position to the phone.
     ['durationchange', 'emptied', 'playing'].forEach(function (t) { document.addEventListener(t, function () { pushStateSoon(); }, true); });
-    setInterval(function () { if (pageVideo()) nat('player', playerInfo()); }, 1000);
+    setInterval(function () { fillScreen(); if (pageVideo()) nat('player', playerInfo()); }, 1000);
+    // A windowed in-page player (video beside a sidebar) is stretched over the whole TV screen.
+    var filled = null;
+    var fillScreen = function () {
+      var v = pageVideo();
+      if (!v) { if (filled) { filled.removeAttribute('data-tv-fill'); filled = null; } return; }
+      if (filled && filled.contains(v)) { filled.setAttribute('data-tv-fill', ''); return; }
+      var r = v.getBoundingClientRect();
+      if (r.width * r.height > 0.9 * innerWidth * innerHeight) return;
+      var box = v; // the player = the video plus every wrapper of the same size (its controls live there)
+      while (box.parentElement && box.parentElement !== document.body) {
+        var q = box.parentElement.getBoundingClientRect();
+        if (Math.abs(q.width - r.width) > 4 || Math.abs(q.height - r.height) > 4) break;
+        box = box.parentElement;
+      }
+      filled = box;
+      box.setAttribute('data-tv-fill', '');
+    };
   }
   // Stalled stream that the player could not recover by itself: reload the player and resume.
   var reloadState = { at: 0, count: 0, resumeT: null };
@@ -1361,6 +1390,17 @@
     try { neutralizeBlur(); } catch (e) { /* ignore */ }
     ensureProfile();
     setTimeout(function () { ensureProfile(); settleFocus(); }, 600);
+    // Pages built by script render their main button after boot. Until the first key press, move focus
+    // from the header to the preferred target once it exists.
+    [2000, 4000, 7000, 11000].forEach(function (ms) {
+      setTimeout(function () {
+        if (userMoved || cursorMode || picker || isPlayer() || topLayer()) return;
+        var pp = preferredIn(null);
+        if (!pp || pp === cur || (cur && cur.getBoundingClientRect().top >= headerBottom())) return;
+        var r = pp.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < innerHeight) setFocus(pp, true);
+      }, ms);
+    });
     // Watchdog: keeps focus valid if the page re-renders on its own. Never runs while the user is
     // navigating, so it can't cause a hitch mid-scroll.
     setInterval(function () {
