@@ -8,14 +8,20 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSETS = path.resolve(HERE, '../android/assets');
 const SITE = 'https://netout.pages.dev';
 
-export const AD_HOSTS = fs.readFileSync(path.join(ASSETS, 'adblock/custom.txt'), 'utf8')
-  .split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#'));
+// Site values, from the same config the build uses (override with SITE_CONFIG=<file>).
+const CFG = JSON.parse(execFileSync(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
+  ['-c', 'import json,sys,yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1], encoding="utf-8"))))',
+    process.env.SITE_CONFIG || path.resolve(HERE, '../configs/7movies.yaml')], { encoding: 'utf8' }));
+const TV_SITE = { routes: CFG.routes, selectors: CFG.selectors, spa: CFG.spa, play: CFG.play };
+
+export const AD_HOSTS = CFG.block_extra;
 function blocked(host) {
   const parts = host.split('.');
   for (let i = 0; i < parts.length - 1; i++) if (AD_HOSTS.includes(parts.slice(i).join('.'))) return true;
@@ -50,7 +56,7 @@ export async function launch({ headless = true, trailers = false, unreachable = 
       const f = u.pathname.slice('/__tvapp__/'.length);
       let body = fs.readFileSync(f === 'tv.js' && process.env.TVJS ? process.env.TVJS : path.join(ASSETS, 'tv', f), 'utf8');
       const isSite = u.host === 'netout.pages.dev';
-      if (f === 'tv.js') body = `window.__TV_CFG=${JSON.stringify(isSite ? { token: 'sim', trailers } : { frame: true })};\n` + body;
+      if (f === 'tv.js') body = `window.__TV_CFG=${JSON.stringify(isSite ? { token: 'sim', trailers, site: TV_SITE } : { frame: true, site: TV_SITE })};\n` + body;
       return route.fulfill({ status: 200, contentType: f.endsWith('.css') ? 'text/css' : 'application/javascript', body });
     }
     // Player iframes (same rule as PageInterceptor.isPlayerDocument): inject the TV layer in frame mode.

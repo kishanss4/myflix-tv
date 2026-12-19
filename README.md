@@ -280,10 +280,11 @@ app-test/
 │  │  └─ CursorView.java       on-screen pointer
 │  ├─ assets/tv/               tv.js, tv.css: the TV layer
 │  ├─ assets/phone/            phone remote web app (index.html, app.js, app.css)
-│  ├─ assets/adblock/          hosts.txt (StevenBlack unified), custom.txt (site-specific ad domains)
+│  ├─ assets/adblock/          hosts.txt (StevenBlack unified)
 │  ├─ res/                     icon, TV banner, theme
 │  └─ libs/                    ZXing core (QR code)
 ├─ phone-android/              phone app source: MainActivity (connect screen, remote, volume keys), Discovery (mDNS + subnet scan)
+├─ configs/                    one <site>.yaml per site (+ launcher icons); ./build.sh --config picks it
 ├─ tools/                      TV simulator, test scenarios and performance tools (Playwright)
 ├─ tests/                      screenshots and test reports (generated, git-ignored)
 └─ toolchain/                  JDK + Android SDK (local only, git-ignored)
@@ -293,8 +294,9 @@ app-test/
 
 | Want to… | Change |
 |---|---|
-| Block another ad domain | Add it to `android/assets/adblock/custom.txt`, then `./build.sh` |
-| Allow a domain the blocker breaks | Add it to `ALLOW` in `AdBlocker.java` |
+| Build for another site | Copy `configs/7movies.yaml`, then `./build.sh tv --config configs/<site>.yaml` (needs Python 3 + PyYAML) |
+| Block another ad domain | Add it to `block_extra` in the site config, then `./build.sh` |
+| Allow a domain the blocker breaks | Add it to `allow` in the site config |
 | Change the layout width (bigger or smaller UI) | `LAYOUT_WIDTH` in `PageInterceptor.java` (1280 = default; below ~960 the site switches to its phone layout) |
 | Change the phone-remote port | `FIRST_PORT` in `RemoteServer.java` (if it's busy, the next free port up to +11 is used) |
 | Trailers on by default | default of `prefs.getBoolean("trailers", false)` in `MainActivity.java` |

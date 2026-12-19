@@ -16,24 +16,14 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * Lists (assets/adblock):
  *   hosts.txt  – StevenBlack unified hosts list (~80k ad, tracking and malware domains)
- *   custom.txt – extra domains seen on 7movies.la and the players it embeds
+ * plus SiteConfig.BLOCK_EXTRA (block_extra in the site config).
  *
  * A host is blocked if it or any parent domain is listed (ads.foo.com matches foo.com),
- * unless it or a parent domain is on the built-in ALLOW list of hosts the site needs to work.
+ * unless it or a parent domain is in SiteConfig.ALLOW (hosts the site needs to work).
  * Loading happens on a background thread; until then only the custom list is active.
  */
 final class AdBlocker {
     private static final String TAG = "NetOutAdBlock";
-
-    /** Never blocked: the site, its catalogue API, image CDN and video players / CDNs. */
-    private static final String[] ALLOW = {
-            "7movies.la", "vidout.pages.dev", "image.tmdb.org", "db.wecollege.net",
-            "api.cinewave.qzz.io", "vidrift.net", "raw.githubusercontent.com", "rpmvid.com",
-            "rpmplay.me", "vidy.st", "milkyway.cymru", "theintrodb.org", "cdnjs.cloudflare.com",
-            "fonts.googleapis.com", "fonts.gstatic.com", "jsdelivr.net", "unpkg.com",
-            "jio.com", "workers.dev", "nflxso.net", "nflxext.com", "ytimg.com", "youtube.com",
-            "googlevideo.com", "placehold.co", "ipapi.co"
-    };
 
     private volatile Set<String> blocked = new HashSet<>();
     private final Set<String> allow = new HashSet<>();
@@ -41,9 +31,9 @@ final class AdBlocker {
     private volatile boolean enabled = true;
 
     AdBlocker(final AssetManager assets) {
-        for (String a : ALLOW) allow.add(a);
+        for (String a : SiteConfig.ALLOW) allow.add(a);
         final Set<String> custom = new HashSet<>();
-        readList(assets, "adblock/custom.txt", custom);
+        for (String d : SiteConfig.BLOCK_EXTRA) custom.add(d.toLowerCase(Locale.ROOT));
         blocked = custom;
         Thread t = new Thread(() -> {
             long t0 = System.currentTimeMillis();

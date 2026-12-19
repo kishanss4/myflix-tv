@@ -1,6 +1,6 @@
 /*
  * NetOut TV layer.
- * Injected as the very first <script> of every 7movies.la page by the Android app
+ * Injected as the very first <script> of every site page by the Android app
  * (PageInterceptor), so it runs before any of the site's own code.
  *
  * Responsibilities
@@ -21,6 +21,8 @@
   var NATIVE = window.TVNative || null;
   // The same script is injected into video-player iframes; there it runs in "player frame" mode.
   var IS_FRAME = window.top !== window;
+  // Site values from configs/<site>.yaml (see tools/gen_site_config.py).
+  var SITE = CFG.site || {}, S = SITE.selectors || {}, R = SITE.routes || {}, PLAY = SITE.play || {};
 
   /* ------------------------------------------------------------------ */
   /* 0. Streaming tuning for TV boxes (player frames only)               */
@@ -155,7 +157,7 @@
   } catch (e) { /* ignore */ }
 
   // Notify native about SPA route changes.
-  if (!IS_FRAME) ['pushState', 'replaceState'].forEach(function (name) {
+  if (!IS_FRAME && SITE.spa) ['pushState', 'replaceState'].forEach(function (name) {
     var orig = history[name];
     history[name] = function () {
       var r = orig.apply(this, arguments);
@@ -163,26 +165,17 @@
       return r;
     };
   });
-  if (!IS_FRAME) window.addEventListener('popstate', function () { setTimeout(onRouteChange, 0); });
+  if (!IS_FRAME && SITE.spa) window.addEventListener('popstate', function () { setTimeout(onRouteChange, 0); });
 
   /* ------------------------------------------------------------------ */
   /* 2. Helpers                                                          */
   /* ------------------------------------------------------------------ */
 
   // What counts as "something you can select with the remote".
-  var SEL = [
-    'a[href]', 'button', 'input', 'select', 'textarea', 'summary',
-    '[onclick]', '[role="button"]', '[role="link"]', '[role="tab"]', '[role="menuitem"]',
-    '[tabindex]:not([tabindex="-1"])',
-    '.tmdb-movie-card', '.result-item', '.nav-item', '.card', '.episode-item'
-  ].join(',');
+  var SEL = (S.focusable || []).join(',');
   // Things the remote should skip (row arrows are replaced by focus scrolling, hover popups, hidden modals).
-  var EXCLUDE = [
-    '.scroll-button', '.scroll-button-scrims', '#hover-preview', '#hover-preview *',
-    '#phModal', '#phModal *', '.tv-ui', '.tv-ui *', '[aria-hidden="true"]', '[disabled]',
-    'input[type="hidden"]', 'input[type="file"]'
-  ].join(',');
-  var PREFERRED = ['#modal-play', '.search-result-item', '.result-item', '#gms-play-button', '.select-prof-btn.user-one'];
+  var EXCLUDE = (S.exclude || []).join(',');
+  var PREFERRED = S.preferred || [];
   var TEXT_TYPES = /^(text|search|email|url|tel|number|password)$/i;
 
   function isText(el) {
@@ -922,7 +915,7 @@
       input.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
     });
     // The site searches live; make sure we end on its results page either way.
-    setTimeout(function () { if (location.pathname !== '/search' || (new URLSearchParams(location.search).get('q') || '') === '') search(v); else settleFocus({ page: true }); }, 450);
+    setTimeout(function () { if (location.pathname !== R.search || (new URLSearchParams(location.search).get('q') || '') === '') search(v); else settleFocus({ page: true }); }, 450);
   }
   function closeKeyboard(silent) {
     if (!kbd) return;
@@ -952,7 +945,7 @@
   /* 7. Back, player, profile                                            */
   /* ------------------------------------------------------------------ */
 
-  var CLOSERS = '.player-close, .modal-close, #close-search, .report-close-btn, .ph-close, [aria-label="Close"], [aria-label="close"], .close-btn, .close-button';
+  var CLOSERS = S.closers;
 
   function playerFrame() {
     var frames = document.querySelectorAll('iframe');
@@ -997,7 +990,7 @@
       for (var i = 0; i < closers.length; i++) {
         if (valid(closers[i], scope)) { fireClick(closers[i]); settleFocus(); return 'handled'; }
       }
-      if (/[?&](movie|tv)=/.test(location.search)) { history.back(); settleFocus(); return 'handled'; }
+      if (new RegExp('[?&](' + PLAY.param + ')=').test(location.search)) { history.back(); settleFocus(); return 'handled'; }
       if (typeof window.closeModal === 'function') { try { window.closeModal(); settleFocus(); return 'handled'; } catch (e) { /* fallthrough */ } }
     }
     if (window.scrollY > innerHeight * 0.5 && isHome()) {
@@ -1010,7 +1003,7 @@
   }
 
   function closePlayer() {
-    var pc = document.querySelector('.player-close');
+    var pc = document.querySelector(S.player_close);
     if (pc && valid(pc, null)) fireClick(pc); else history.back();
     settleFocus();
   }
@@ -1077,16 +1070,16 @@
 
   function isHome() {
     var p = location.pathname.replace(/\/+$/, '').toLowerCase();
-    return (p === '' || p === '/home' || p === '/browse') && !/[?&](movie|tv)=/.test(location.search);
+    return (p === '' || p === R.home || p === R.browse) && !new RegExp('[?&](' + PLAY.param + ')=').test(location.search);
   }
 
   function isProfileScreen(scope) {
-    return !!(scope && scope.querySelector && scope.querySelector('.select-prof-btn'));
+    return !!(scope && scope.querySelector && scope.querySelector(S.profile));
   }
 
   var PROFILE_KEY = '__tv_profile';
   function rememberProfile(el) {
-    var b = el.closest && el.closest('.select-prof-btn');
+    var b = el.closest && el.closest(S.profile);
     if (!b || b.classList.contains('add-profile')) return;
     var m = /user-(one|two|three|kids)/.exec(b.className);
     if (m) { try { localStorage.setItem(PROFILE_KEY, m[0]); } catch (e) { /* storage off */ } }
@@ -1094,14 +1087,14 @@
   document.addEventListener('click', function (e) { if (e.isTrusted && e.target) rememberProfile(e.target); }, true);
 
   function profileVisible() {
-    var b = document.querySelector('.select-prof-btn.user-one');
+    var b = document.querySelector(S.profile + '.user-one');
     return !!(b && valid(b, null));
   }
   function ensureProfile() {
     if (!profileVisible()) return false;
     var saved = null;
     try { saved = localStorage.getItem(PROFILE_KEY); } catch (e) { /* storage off */ }
-    var b = document.querySelector('.select-prof-btn.' + (saved || 'user-one'));
+    var b = document.querySelector(S.profile + '.' + (saved || 'user-one'));
     if (b) { fireClick(b); return true; }
     return false;
   }
@@ -1123,7 +1116,7 @@
 
   // openModal() synchronously sets the title to "Loading..." first, so a real title means loaded.
   function modalLoaded() {
-    var t = document.getElementById('modal-title');
+    var t = document.getElementById(S.modal_title);
     if (!t) return false;
     var txt = (t.textContent || '').trim();
     if (!txt || /^loading/i.test(txt)) return false;
@@ -1139,7 +1132,7 @@
     var wasProfile = ensureProfile();
     setTimeout(function () {
       if (typeof window.openModal !== 'function') {
-        location.href = '/home?' + type + '=' + id;
+        location.href = PLAY.entry + '?' + type + '=' + id;
         return;
       }
       // Leave the player first so the modal is visible.
@@ -1152,12 +1145,12 @@
         if (!title) { nat('toast', 'Could not load the title'); return; }
         if (type === 'tv' && o.season && o.episode && typeof window.playEpisode === 'function') {
           var s = parseInt(o.season, 10), ep = parseInt(o.episode, 10);
-          var li = document.querySelector('[data-series-id="' + id + '"][data-release-year]');
-          var yearEl = document.getElementById('modal-year');
+          var li = document.querySelector('[' + S.series_attr + '="' + id + '"][data-release-year]');
+          var yearEl = document.getElementById(S.modal_year);
           var year = (li && li.dataset.releaseYear) || ((yearEl && yearEl.textContent) || '').replace(/\D/g, '').slice(0, 4);
           window.playEpisode(title, s, ep, id, 'tv_' + id + '_' + s + '_' + ep, year);
         } else {
-          var pb = document.getElementById('modal-play');
+          var pb = document.querySelector(PLAY.selector);
           if (pb) fireClick(pb);
         }
         settleFocus();
@@ -1171,7 +1164,7 @@
     if (!q) return 'bad';
     var wasProfile = ensureProfile();
     setTimeout(function () {
-      var url = '/search?q=' + encodeURIComponent(q);
+      var url = R.search + '?q=' + encodeURIComponent(q);
       if (typeof window.runSearchFromUrl === 'function') {
         if (typeof window.closeModal === 'function') { try { window.closeModal(); } catch (e) { /* ignore */ } }
         history.pushState({}, '', url);
@@ -1216,14 +1209,14 @@
 
   function goHome() {
     closePicker();
-    var h = document.getElementById('nav-home');
+    var h = document.getElementById(S.nav_home);
     if (typeof window.openModal === 'function' && h) {
       if (typeof window.closeModal === 'function') { try { window.closeModal(); } catch (e) { /* ignore */ } }
       fireClick(h);
       window.scrollTo({ top: 0 });
       settleFocus();
     } else {
-      location.href = '/home';
+      location.href = R.home;
     }
     return 'ok';
   }
@@ -1236,7 +1229,7 @@
   var playerWas = false;
   function currentState() {
     var title = '';
-    var t = document.getElementById('modal-title');
+    var t = document.getElementById(S.modal_title);
     var scope = topLayer();
     if (t && scope && scope.contains(t)) title = (t.textContent || '').trim();
     var ae = document.activeElement;
@@ -1687,7 +1680,7 @@
       var l = labelOf(b);
       if (l.length < 40 && ACTION_RE.test(l) && laidOut(b) && actions.indexOf(l) < 0) actions.push(l);
     });
-    var tEl = document.querySelector('.title-main, .lb-name, .video-title, [class*="title"] h1');
+    var tEl = document.querySelector(S.title);
     return {
       t: Math.round(v.currentTime), d: isFinite(v.duration) ? Math.round(v.duration) : 0, paused: v.paused, muted: v.muted,
       title: tEl ? tEl.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '', actions: actions

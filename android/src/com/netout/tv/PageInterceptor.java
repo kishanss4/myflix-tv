@@ -26,14 +26,13 @@ import java.util.regex.Pattern;
  *  1. Ad / tracker domains            → empty response (AdBlocker)
  *  2. /__tvapp__/tv.js, tv.css         → served from assets (tv.js gets a per-session config prefix)
  *  3. /serviceworker.js                → 404 (a service worker could bypass the TV layer)
- *  4. TMDB "original" images           → w1280 / w500 versions (full-size 4K backdrops stall TV boxes)
- *  5. Top-level 7movies.la HTML  → fetched here, viewport pinned to 1280 CSS px and the TV layer
+ *  4. Oversized images (images.downsample) → smaller versions (full-size 4K backdrops stall TV boxes)
+ *  5. Top-level site HTML  → fetched here, viewport pinned to 1280 CSS px and the TV layer
  *                                        injected as the first thing in <head>
  *  Everything else                    → null (WebView loads it normally, with its own cache)
  */
 final class PageInterceptor {
     private static final String TAG = "NetOutIntercept";
-    static final String SITE_HOST = "7movies.la";
     static final int LAYOUT_WIDTH = 1280; // CSS px the site is laid out at (its desktop layout)
 
     private static final Pattern VIEWPORT_META =
@@ -76,7 +75,7 @@ final class PageInterceptor {
 
         String path0 = uri.getPath() == null ? "/" : uri.getPath();
         // TV layer assets, on the site itself and inside player iframes (frame-mode config there).
-        if (path0.startsWith("/__tvapp__/")) return asset(path0.substring("/__tvapp__/".length()), host.equals(SITE_HOST));
+        if (path0.startsWith("/__tvapp__/")) return asset(path0.substring("/__tvapp__/".length()), host.equals(SiteConfig.HOST));
 
         // Video player iframes (vidrift, vidout, …): inject the TV layer so the remote can drive the
         // player's own controls (play/pause, seek, server, audio, subtitles).
@@ -90,9 +89,9 @@ final class PageInterceptor {
             return null;
         }
 
-        if (host.equals(SITE_HOST)) {
+        if (host.equals(SiteConfig.HOST)) {
             String path = path0;
-            if (path.equals("/serviceworker.js") || path.equals("/sw.js")) return empty(404);
+            for (String sw : SiteConfig.SERVICE_WORKER_ROUTES) if (path.equals(sw)) return empty(404);
             if (req.isForMainFrame() && "GET".equalsIgnoreCase(req.getMethod())) {
                 try {
                     return fetchSitePage(req);
@@ -104,11 +103,11 @@ final class PageInterceptor {
             return null;
         }
 
-        if (host.equals("image.tmdb.org") && uri.getPath() != null && uri.getPath().startsWith("/t/p/original/")) {
-            String file = uri.getPath().substring("/t/p/original/".length());
-            String size = file.toLowerCase(Locale.ROOT).endsWith(".png") ? "w500" : "w1280";
+        if (host.equals(SiteConfig.DOWNSAMPLE_HOST) && uri.getPath() != null && uri.getPath().startsWith(SiteConfig.DOWNSAMPLE_FROM)) {
+            String file = uri.getPath().substring(SiteConfig.DOWNSAMPLE_FROM.length());
+            String size = file.toLowerCase(Locale.ROOT).endsWith(".png") ? SiteConfig.DOWNSAMPLE_PNG : SiteConfig.DOWNSAMPLE_OTHER;
             try {
-                return fetchPassThrough("https://image.tmdb.org/t/p/" + size + "/" + file, req);
+                return fetchPassThrough("https://" + SiteConfig.DOWNSAMPLE_HOST + SiteConfig.DOWNSAMPLE_TO + size + "/" + file, req);
             } catch (Exception e) {
                 return null;
             }
@@ -249,12 +248,7 @@ final class PageInterceptor {
                 "<link rel=\"stylesheet\" href=\"/__tvapp__/tv.css\">" +
                 "<script src=\"/__tvapp__/tv.js\"></script>" +
                 // Open connections early to the hosts every screen needs (images, catalogue API, players).
-                "<link rel=\"preconnect\" href=\"https://image.tmdb.org\">" +
-                "<link rel=\"preconnect\" href=\"https://db.wecollege.net\" crossorigin>" +
-                "<link rel=\"preconnect\" href=\"https://raw.githubusercontent.com\" crossorigin>" +
-                "<link rel=\"dns-prefetch\" href=\"https://embed.vidrift.net\">" +
-                "<link rel=\"dns-prefetch\" href=\"https://vidout.pages.dev\">" +
-                "<link rel=\"dns-prefetch\" href=\"https://cdn.milkyway.cymru\">";
+                SiteConfig.INJECTION_HEAD;
         html = VIEWPORT_META.matcher(html).replaceAll("");
         Matcher m = HEAD_OPEN.matcher(html);
         if (m.find()) return html.substring(0, m.end()) + inject + html.substring(m.end());
@@ -303,7 +297,7 @@ final class PageInterceptor {
             if (name.equals("tv.js")) {
                 if (tvJs == null) tvJs = readAll(assets.open("tv/tv.js"));
                 // Player frames never get the bridge token.
-                String cfg = site ? config.tvConfigJson() : "{\"frame\":true}";
+                String cfg = site ? config.tvConfigJson() : "{\"frame\":true,\"site\":" + SiteConfig.TV_SITE_JSON + "}";
                 byte[] prefix = ("window.__TV_CFG=" + cfg + ";\n").getBytes(StandardCharsets.UTF_8);
                 byte[] all = new byte[prefix.length + tvJs.length];
                 System.arraycopy(prefix, 0, all, 0, prefix.length);

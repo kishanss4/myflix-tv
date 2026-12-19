@@ -67,7 +67,7 @@ import java.util.regex.Pattern;
 /**
  * NetOut for Android TV.
  *
- * One full-screen WebView showing 7movies.la, plus native layers:
+ * One full-screen WebView showing the configured site, plus native layers:
  *  - remote keys → TV layer (tv.js) focus navigation, or → the video player when one is open
  *  - pointer mode (hold OK) → on-screen pointer that taps / hovers / scrolls anything
  *  - side menu (hold BACK or press MENU) → phone-remote QR code, pointer, trailers, ad blocker, reload, exit
@@ -75,7 +75,6 @@ import java.util.regex.Pattern;
  */
 public class MainActivity extends Activity implements PageInterceptor.ConfigSource, RemoteServer.Handler, CursorView.Listener {
     private static final String TAG = "NetOutTV";
-    static final String HOME_URL = "https://7movies.la/";
     private static final long LONG_PRESS_MS = 650;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -162,7 +161,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
         ui.postDelayed(this::registerNsd, 1500); // let the phone app find this TV automatically
         watchNetwork();
 
-        web.loadUrl(HOME_URL);
+        web.loadUrl(SiteConfig.HOME);
         checkWebViewVersion();
         ui.postDelayed(this::maybeShowHint, 6000);
         ui.postDelayed(() -> splash.setVisibility(View.GONE), 15000); // never stay stuck on the splash
@@ -300,7 +299,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
         @Override public void onPageFinished(WebView view, String url) {
             // Fallback if the page was served without our injected TV layer.
             view.evaluateJavascript("typeof window.__tv", v -> {
-                if (v != null && v.contains("undefined") && url != null && url.contains(PageInterceptor.SITE_HOST)) {
+                if (v != null && v.contains("undefined") && url != null && url.contains(SiteConfig.HOST)) {
                     String css = JSONObject.quote(interceptor.tvCssSource());
                     view.evaluateJavascript("(function(){var s=document.createElement('style');s.textContent=" + css + ";document.head.appendChild(s);})();", null);
                     view.evaluateJavascript(interceptor.tvJsSource(), null);
@@ -325,7 +324,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
             view.destroy();
             web = null;
             createWebView();
-            web.loadUrl(url != null && url.contains(PageInterceptor.SITE_HOST) ? url : HOME_URL);
+            web.loadUrl(url != null && url.contains(SiteConfig.HOST) ? url : SiteConfig.HOME);
             return true;
         }
     }
@@ -339,7 +338,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
         }
         if (!mainFrame) return false;
         String host = u.getHost() == null ? "" : u.getHost();
-        if (host.equals(PageInterceptor.SITE_HOST)) return false;
+        if (host.equals(SiteConfig.HOST)) return false;
         popupsBlocked++;
         toastOnce("Blocked redirect to " + host);
         return true;
@@ -872,7 +871,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
     private void reloadFresh() {
         pageReady = false;
         String url = web.getUrl();
-        if (url == null || !url.contains(PageInterceptor.SITE_HOST)) url = HOME_URL;
+        if (url == null || !url.contains(SiteConfig.HOST)) url = SiteConfig.HOME;
         Map<String, String> h = new java.util.HashMap<>();
         h.put("Cache-Control", "no-cache");
         web.loadUrl(url, h);
@@ -884,7 +883,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
         if (port < 0) { ui.postDelayed(this::registerNsd, 1000); return; }
         try {
             android.net.nsd.NsdServiceInfo info = new android.net.nsd.NsdServiceInfo();
-            info.setServiceName("NetOut TV (" + Build.MODEL + ")");
+            info.setServiceName(SiteConfig.NAME + " TV (" + Build.MODEL + ")");
             info.setServiceType("_netouttv._tcp");
             info.setPort(port);
             nsd = (android.net.nsd.NsdManager) getSystemService(Context.NSD_SERVICE);
@@ -907,9 +906,9 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
     /** If an error page or something else is showing, get back to the site first. */
     private void ensureOnSite() {
         String url = web.getUrl();
-        if (url == null || !url.contains(PageInterceptor.SITE_HOST) || (errorView != null && errorView.getVisibility() == View.VISIBLE)) {
+        if (url == null || !url.contains(SiteConfig.HOST) || (errorView != null && errorView.getVisibility() == View.VISIBLE)) {
             pageReady = false;
-            web.loadUrl(HOME_URL);
+            web.loadUrl(SiteConfig.HOME);
         }
     }
 
@@ -940,6 +939,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
             JSONObject o = new JSONObject();
             o.put("token", token);
             o.put("trailers", prefs.getBoolean("trailers", false));
+            o.put("site", new JSONObject(SiteConfig.TV_SITE_JSON));
             return o.toString();
         } catch (Exception e) {
             return "{}";
@@ -981,7 +981,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
             l.setGravity(Gravity.CENTER);
             l.setBackgroundColor(0xF0000000);
             TextView t = new TextView(this);
-            t.setText("Can't reach NetOut");
+            t.setText("Can't reach " + SiteConfig.NAME);
             t.setTextColor(Color.WHITE);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
             t.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1202,8 +1202,8 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
         final String pkg = name.isEmpty() ? "com.google.android.webview" : name;
         new android.app.AlertDialog.Builder(this)
                 .setTitle("Update Android System WebView")
-                .setMessage("This TV's web engine is version " + major + ", which is too old for NetOut (needs 85 or newer). "
-                        + "Open the Play Store and update \"Android System WebView\", then reopen NetOut.")
+                .setMessage("This TV's web engine is version " + major + ", which is too old for " + SiteConfig.NAME + " (needs 85 or newer). "
+                        + "Open the Play Store and update \"Android System WebView\", then reopen " + SiteConfig.NAME + ".")
                 .setPositiveButton("Open Play Store", (d, w) -> {
                     try {
                         startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=" + pkg)));

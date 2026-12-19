@@ -7,6 +7,8 @@
 /build/
 /output/*.apk
 /output/*.idsig
+# Generated from configs/*.yaml by tools/gen_site_config.py
+/android/gen/
 
 # Signing key: never commit it. Keep a private backup; updates must be signed with the same key.
 *.keystore
