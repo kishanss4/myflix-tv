@@ -56,6 +56,8 @@ export async function launch({ headless = true, trailers = false, unreachable = 
     const req = route.request();
     const u = new URL(req.url());
     if (blocked(u.hostname)) { log.blockedReq++; return route.abort(); }
+    // same rule as AdBlocker.isAdLoader
+    if (u.host !== CFG.host && /^\/[A-Za-z0-9]{8,24}\/\d{5,7}\/?$/.test(u.pathname) && (req.headers().referer || SITE).startsWith(SITE)) { log.blockedReq++; return route.abort(); }
     if (unreachable.some(h => u.hostname === h || u.hostname.endsWith('.' + h))) { log.unreachable = (log.unreachable || 0) + 1; return route.abort('connectionrefused'); }
     if (['xhr', 'fetch', 'media'].includes(req.resourceType()) && /vidrift|vidout/.test(req.frame()?.url() || '') && !/vidrift|vidout|tmdb|theintrodb|github|cloudflare|google/.test(u.hostname)) { log.media = log.media || {}; log.media[u.hostname] = (log.media[u.hostname] || 0) + 1; }
     if (u.pathname.startsWith('/__tvapp__/')) {

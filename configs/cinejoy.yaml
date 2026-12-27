@@ -3,7 +3,7 @@
 
 name: CINEJOY
 applicationId: com.cinejoy.tv
-icon: configs/icons/7movies      # folder holding mipmap-*/ic_launcher.png
+icon: configs/icons/cinejoy      # launcher icon, TV banner and picker tile (tools/make_icons.mjs)
 
 home: https://cinejoy.pk/
 host: cinejoy.pk

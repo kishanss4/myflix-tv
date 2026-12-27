@@ -310,7 +310,8 @@ The other `tools/scenario_*.mjs` scripts were written for the original site's pa
 
 | Want to… | Change |
 |---|---|
-| Build for another site | Copy `configs/7movies.yaml`, then `./build.sh tv --config configs/<site>.yaml` (needs Python 3 + PyYAML) |
+| Change an app's logo | Edit `configs/icons/<name>/`, run `node tools/make_icons.mjs <name>`, then build |
+| Build for another site | Copy `configs/7movies.yaml`, add `configs/icons/<site>/brand.json`, run `node tools/make_icons.mjs <site>`, then `./build.sh tv --config configs/<site>.yaml` (needs Python 3 + PyYAML) |
 | Block another ad domain | Add it to `block_extra` in the site config, then `./build.sh` |
 | Allow a domain the blocker breaks | Add it to `allow` in the site config |
 | Change the layout width (bigger or smaller UI) | `LAYOUT_WIDTH` in `PageInterceptor.java` (1280 = default; below ~960 the site switches to its phone layout) |

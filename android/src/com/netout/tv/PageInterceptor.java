@@ -74,6 +74,7 @@ final class PageInterceptor {
         if (adBlocker.isBlocked(host)) return empty(200);
 
         String path0 = uri.getPath() == null ? "/" : uri.getPath();
+        if (!req.isForMainFrame() && adBlocker.isAdLoader(host, path0, header(req, "Referer"))) return empty(200);
         // TV layer assets, on the site itself and inside player iframes (frame-mode config there).
         if (path0.startsWith("/__tvapp__/")) return asset(path0.substring("/__tvapp__/".length()), host.equals(SiteConfig.HOST));
 
@@ -122,6 +123,11 @@ final class PageInterceptor {
     private static final String[] NEVER_FRAME = { "youtube", "google", "gstatic", "doubleclick", "facebook", "twitter", "recaptcha", "hcaptcha", "cloudflare" };
     private static final String[] PLAYER_HOSTS = { "vidrift.net", "vidout.pages.dev", "rpmvid.com", "rpmplay.me", "vidy.st" };
     private static final Pattern ASSET_EXT = Pattern.compile(".*\\.(js|css|json|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|m3u8|ts|m4s|mp4|vtt|srt|txt|xml)$", Pattern.CASE_INSENSITIVE);
+
+    private static String header(WebResourceRequest req, String name) {
+        for (Map.Entry<String, String> e : req.getRequestHeaders().entrySet()) if (e.getKey().equalsIgnoreCase(name)) return e.getValue();
+        return null;
+    }
 
     /** A sub-frame HTML document that is (very likely) a video player. */
     private static boolean isPlayerDocument(WebResourceRequest req, String host, String path) {
@@ -243,11 +249,15 @@ final class PageInterceptor {
         return htmlResponse(rewriteHtml(new String(raw, StandardCharsets.UTF_8)), c.getHeaderField("Content-Security-Policy"));
     }
 
+    /** Viewport content that lays the page out at LAYOUT_WIDTH and scales it to the screen. */
+    static String viewport(float scale) {
+        String s = String.format(Locale.US, "%.4f", scale);
+        return "width=" + LAYOUT_WIDTH + ", initial-scale=" + s + ", minimum-scale=" + s + ", maximum-scale=" + s + ", user-scalable=no";
+    }
+
     /** Pin the layout to 1280 CSS px scaled to the screen, and load the TV layer before the site's code. */
     String rewriteHtml(String html) {
-        String s = String.format(Locale.US, "%.4f", config.pageScale());
-        String inject = "<meta name=\"viewport\" content=\"width=" + LAYOUT_WIDTH + ", initial-scale=" + s +
-                ", minimum-scale=" + s + ", maximum-scale=" + s + ", user-scalable=no\">" +
+        String inject = "<meta name=\"viewport\" content=\"" + viewport(config.pageScale()) + "\">" +
                 "<link rel=\"stylesheet\" href=\"/__tvapp__/tv.css\">" +
                 "<script src=\"/__tvapp__/tv.js\"></script>" +
                 // Open connections early to the hosts every screen needs (images, catalogue API, players).

@@ -945,6 +945,7 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
             o.put("token", token);
             o.put("trailers", prefs.getBoolean("trailers", false));
             o.put("site", new JSONObject(SiteConfig.TV_SITE_JSON));
+            o.put("viewport", PageInterceptor.viewport(pageScale));
             return o.toString();
         } catch (Exception e) {
             return "{}";
@@ -1236,6 +1237,6 @@ public class MainActivity extends Activity implements PageInterceptor.ConfigSour
 
     /** Version info without Gradle's BuildConfig. */
     static final class BuildConfigInfo {
-        static final String VERSION = "1.1.0";
+        static final String VERSION = "1.2.0";
     }
 }

@@ -3,7 +3,7 @@
 
 name: 7Movies
 applicationId: com.sevenmovies.tv
-icon: configs/icons/7movies      # folder holding mipmap-*/ic_launcher.png
+icon: configs/icons/7movies      # launcher icon, TV banner and picker tile (tools/make_icons.mjs)
 
 home: https://7movies.la/
 host: 7movies.la

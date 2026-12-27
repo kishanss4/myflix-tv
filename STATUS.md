@@ -1,22 +1,14 @@
-# Status (saved 2026-12-20, branch feat/7movies, not pushed)
+# Status (2026-12-27, branch feat/7movies, released as v1.2.0)
 
-## Now
-- NetOut (original site) is back as `configs/netout.yaml` at https://netout-app.pages.dev/home, first in the picker; smoke test passes.
-- 7movies.la now shows a Cloudflare human check, so the test browser can't load it: exported as UNTESTED (it passed before the check).
-- One TV app with a site picker (`configs/all.yaml`) and one app per site.
-- **Fixed: every APK built on Windows before this was broken** (assets stored as `tv\tv.js`, so no TV layer,
-  phone remote page or ad list). `build.sh` now adds assets itself and fails if one is missing.
-- Android TV emulator: picker works; vivarium loads in the app, plays a film, lays out at 1280 px.
-- Browser simulator: 7movies and cinejoy passed smoke + playback, **before** the latest `tv.js` changes.
-
-## In progress (vivarium; written, not yet confirmed in the app)
-- First focus should land on Play (`configs/vivarium.yaml` preferred + re-check at boot in `tv.js`).
-- A windowed in-page player should fill the screen (`fillScreen` in `tv.js`, `[data-tv-fill]` in `tv.css`).
+## Now (v1.2.0)
+- Each app has its own logo, TV banner and picker tile, drawn by `tools/make_icons.mjs` from `configs/icons/<name>/brand.json`.
+- All four sites open in the Android TV emulator at the right size; Vivarium, 7Movies and Cinejoy put focus on Play.
+- 7Movies' fake "Are you over 18?" ad is blocked by address pattern (`AdBlocker.isAdLoader`), with a backup in `tv.js`.
+- Simulator: NetOut and Cinejoy pass browsing and playback. 7Movies (Cloudflare) and Vivarium (Anubis) cannot be opened there.
 
 ## Next
-1. In the emulator: confirm the two items above, then OK pause/resume, left/right seek, Back, rows, search.
-2. Same emulator pass for 7movies and cinejoy (never run on Android).
-3. `./release.sh --skip-test vivarium`, then install on the TV.
+1. Hear back from the real TV: video on each site, and Vivarium's player filling the screen (`fillScreen` in `tv.js`).
+2. Phone search on NetOut and 7Movies.
 
 ## Waiting on the user
 - Try the APK on the real TV (USB stick).

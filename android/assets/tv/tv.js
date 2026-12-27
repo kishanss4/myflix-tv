@@ -157,16 +157,30 @@
   } catch (e) { /* ignore */ }
 
   // Notify native about SPA route changes.
-  // Keep the app's 1280 px layout: some sites add their own viewport tag after loading, which would replace it.
-  if (!IS_FRAME) try {
-    var appViewport = document.querySelector('meta[name="viewport"]');
-    if (appViewport && /width=1280/.test(appViewport.content)) {
-      var wantViewport = appViewport.content;
-      new MutationObserver(function () {
-        var all = document.querySelectorAll('meta[name="viewport"]');
-        for (var i = 0; i < all.length; i++) if (all[i].content !== wantViewport) all[i].content = wantViewport;
-      }).observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] });
+  // Ad scripts attach their boxes (fake age checks, fake alerts) to <html>, outside <body>, above everything.
+  if (!IS_FRAME) new MutationObserver(function () {
+    var kids = document.documentElement.children;
+    for (var i = kids.length - 1; i >= 0; i--) {
+      var k = kids[i];
+      if (k === document.head || k === document.body || !k.style || k.classList.contains('tv-ui')) continue;
+      if (+getComputedStyle(k).zIndex > 2000000000 && (k.shadowRoot || k.querySelector('iframe'))) k.remove();
     }
+  }).observe(document.documentElement, { childList: true });
+
+  // Keep the app's 1280 px layout. Some sites add their own viewport tag after loading, and a page the WebView
+  // loaded by itself (after a redirect or bot check) never got the app's tag at all.
+  if (!IS_FRAME && CFG.viewport) try {
+    var pinViewport = function () {
+      var all = document.querySelectorAll('meta[name="viewport"]');
+      if (!all.length && document.head) {
+        var m = document.createElement('meta');
+        m.name = 'viewport'; m.content = CFG.viewport;
+        document.head.appendChild(m);
+      }
+      for (var i = 0; i < all.length; i++) if (all[i].content !== CFG.viewport) all[i].content = CFG.viewport;
+    };
+    pinViewport();
+    new MutationObserver(pinViewport).observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] });
   } catch (e) { /* ignore */ }
 
   if (!IS_FRAME && SITE.spa) ['pushState', 'replaceState'].forEach(function (name) {
@@ -1391,12 +1405,12 @@
     ensureProfile();
     setTimeout(function () { ensureProfile(); settleFocus(); }, 600);
     // Pages built by script render their main button after boot. Until the first key press, move focus
-    // from the header to the preferred target once it exists.
-    [2000, 4000, 7000, 11000].forEach(function (ms) {
+    // to the preferred target once it exists.
+    [2000, 4000, 7000, 11000, 16000, 25000].forEach(function (ms) {
       setTimeout(function () {
-        if (userMoved || cursorMode || picker || isPlayer() || topLayer()) return;
+        if (lastKeyAt || cursorMode || picker || isPlayer() || topLayer()) return;
         var pp = preferredIn(null);
-        if (!pp || pp === cur || (cur && cur.getBoundingClientRect().top >= headerBottom())) return;
+        if (!pp || pp === cur) return;
         var r = pp.getBoundingClientRect();
         if (r.bottom > 0 && r.top < innerHeight) setFocus(pp, true);
       }, ms);

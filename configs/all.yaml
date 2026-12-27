@@ -2,7 +2,7 @@
 #   ./build.sh tv --config configs/all.yaml
 name: NetOut
 applicationId: com.netout.tv.all
-icon: configs/icons/7movies
+icon: configs/icons/all
 sites:
   - {config: netout.yaml, title: NetOut}
   - {config: 7movies.yaml, title: 7Movies}

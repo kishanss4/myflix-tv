@@ -78,6 +78,22 @@ final class AdBlocker {
         return false;
     }
 
+    /** Path of a pop-up ad loader: /<random code>/<zone number>, no file extension. */
+    private static final java.util.regex.Pattern AD_LOADER = java.util.regex.Pattern.compile("/[A-Za-z0-9]{8,24}/\\d{5,7}/?");
+
+    /**
+     * True for an ad loader script on the site's own pages. These networks change domain every few days, so the
+     * domain lists miss them; the shape of the address stays the same.
+     */
+    boolean isAdLoader(String host, String path, String referer) {
+        if (!enabled || host == null || path == null) return false;
+        host = host.toLowerCase(Locale.ROOT);
+        if (host.equals(SiteConfig.HOST) || matches(allow, host) || !AD_LOADER.matcher(path).matches()) return false;
+        if (referer != null && !referer.startsWith("https://" + SiteConfig.HOST + "/")) return false; // inside a player
+        blockedCount.incrementAndGet();
+        return true;
+    }
+
     private static boolean matches(Set<String> set, String host) {
         String h = host;
         while (true) {

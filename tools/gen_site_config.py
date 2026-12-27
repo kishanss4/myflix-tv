@@ -6,13 +6,15 @@ Usage: gen_site_config.py <config.yaml> <out dir>
 The config is either one site, or a bundle: name, applicationId, icon and a
 sites[] list of {config, title} for one APK with a site picker.
 
-Writes <out>/SiteConfig.java and <out>/res/values/strings.xml, and prints
+Writes <out>/SiteConfig.java, <out>/res/values/strings.xml and, for a bundle, the
+picker tiles <out>/assets/sites/<n>.png, and prints
 shell assignments (SITE_APP_ID, SITE_ICON) for build.sh to eval.
 Needs PyYAML.
 """
 import json
 import os
 import shlex
+import shutil
 import sys
 from xml.sax.saxutils import escape
 
@@ -126,6 +128,15 @@ final class SiteConfig {
         "".join("            case %d: site%d(); break;\n" % (i, i) for i in range(len(sites))),
         "".join(site_method(i, s) for i, s in enumerate(sites)),
     )
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for need in ("mipmap-xhdpi/ic_launcher.png", "drawable-xhdpi/banner.png"):
+        if not os.path.isfile(os.path.join(root, c["icon"], need)):
+            sys.exit("gen_site_config: %s/%s is missing (run: node tools/make_icons.mjs)" % (c["icon"], need))
+    if bundle:
+        os.makedirs(os.path.join(out, "assets", "sites"), exist_ok=True)
+        for i, s in enumerate(sites):
+            shutil.copyfile(os.path.join(root, s["icon"], "tile.png"), os.path.join(out, "assets", "sites", "%d.png" % i))
 
     os.makedirs(os.path.join(out, "res", "values"), exist_ok=True)
     with open(os.path.join(out, "SiteConfig.java"), "w", encoding="utf-8", newline="\n") as f:

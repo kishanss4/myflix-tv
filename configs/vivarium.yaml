@@ -3,7 +3,7 @@
 
 name: Vivarium
 applicationId: com.vivarium.tv
-icon: configs/icons/7movies      # folder holding mipmap-*/ic_launcher.png
+icon: configs/icons/vivarium      # launcher icon, TV banner and picker tile (tools/make_icons.mjs)
 
 home: https://vivarium.st/
 host: vivarium.st

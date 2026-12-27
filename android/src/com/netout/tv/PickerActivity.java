@@ -2,25 +2,29 @@ package com.netout.tv;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.io.IOException;
+import java.io.InputStream;
 
 /**
  * "Choose a site" screen for APKs built from a bundle config: one tile per site, driven by the
  * D-pad or touch. The last choice starts focused, so OK goes straight back to it.
  */
 public class PickerActivity extends Activity {
-    private static final int[] COLORS = { 0xFFE50914, 0xFF2D7FF9, 0xFF1DB954, 0xFFF5A623, 0xFF8E44AD, 0xFF00A8A8 };
-
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -66,12 +70,19 @@ public class PickerActivity extends Activity {
         tile.setFocusable(true);
         tile.setClickable(true);
 
-        final TextView face = label(title.substring(0, 1).toUpperCase(java.util.Locale.ROOT), 56);
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setColor(COLORS[index % COLORS.length]);
-        bg.setCornerRadius(dp(10));
-        face.setBackground(bg);
-        tile.addView(face, new LinearLayout.LayoutParams(dp(140), dp(140)));
+        // The site's logo (from its config's icon folder) inside a frame that lights up on focus.
+        final ImageView face = new ImageView(this);
+        final GradientDrawable frame = new GradientDrawable();
+        frame.setColor(Color.TRANSPARENT);
+        frame.setCornerRadius(dp(14));
+        face.setBackground(frame);
+        face.setPadding(dp(5), dp(5), dp(5), dp(5));
+        try (InputStream in = getAssets().open("sites/" + index + ".png")) {
+            face.setImageBitmap(BitmapFactory.decodeStream(in));
+        } catch (IOException e) {
+            Log.w("NetOutPicker", "no logo for " + title, e); // the name below still identifies it
+        }
+        tile.addView(face, new LinearLayout.LayoutParams(dp(150), dp(150)));
 
         final TextView name = label(title, 18);
         name.setTextColor(0xFF999999);
@@ -80,7 +91,7 @@ public class PickerActivity extends Activity {
 
         tile.setOnFocusChangeListener((v, focused) -> {
             v.animate().scaleX(focused ? 1.12f : 1f).scaleY(focused ? 1.12f : 1f).setDuration(120).start();
-            bg.setStroke(focused ? dp(4) : 0, Color.WHITE);
+            frame.setColor(focused ? Color.WHITE : Color.TRANSPARENT);
             name.setTextColor(focused ? Color.WHITE : 0xFF999999);
         });
         tile.setOnClickListener(v -> {

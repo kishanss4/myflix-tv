@@ -3,7 +3,7 @@
 
 name: NetOut
 applicationId: com.netout.tv
-icon: configs/icons/7movies      # folder holding mipmap-*/ic_launcher.png
+icon: configs/icons/netout      # launcher icon, TV banner and picker tile (tools/make_icons.mjs)
 
 home: https://netout-app.pages.dev/home
 host: netout-app.pages.dev

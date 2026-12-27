@@ -44,7 +44,7 @@ build_apk() {
     RES="$B/res-src"
     cp -r "$SRC/res" "$RES"
     rm -rf "$RES"/mipmap-*
-    cp -r "$SITE_ICON"/mipmap-* "$RES/"
+    cp -r "$SITE_ICON"/mipmap-* "$SITE_ICON"/drawable-* "$RES/"
     cp "$SRC/gen/res/values/strings.xml" "$RES/values/strings.xml"
     RENAME=(--rename-manifest-package "$SITE_APP_ID")
   fi
@@ -74,6 +74,7 @@ build_apk() {
   # Android cannot find.
   if [ -d "$SRC/assets" ] && [ -n "$(ls -A "$SRC/assets" 2>/dev/null)" ]; then
     mkdir -p "$B/stage" && cp -r "$SRC/assets" "$B/stage/"
+    if [ -d "$SRC/gen/assets" ]; then cp -r "$SRC/gen/assets/." "$B/stage/assets/"; fi
     if command -v zip >/dev/null 2>&1; then (cd "$B/stage" && zip -q -r "$B/unaligned.apk" assets)
     else (cd "$B/stage" && "$JAVA_HOME/bin/jar" uf "$B/unaligned.apk" assets); fi
   fi
@@ -86,7 +87,7 @@ build_apk() {
   # every source asset must be in the APK under the exact path the app opens
   if [ -d "$SRC/assets" ]; then
     local listed; listed="$("$JAVA_HOME/bin/jar" tf "$OUT/$APK_NAME" | tr -d '\r')"
-    (cd "$SRC" && find assets -type f) | while read -r f; do
+    (cd "$B/stage" && find assets -type f) | while read -r f; do
       grep -qxF "$f" <<<"$listed" || { echo "ERROR: $APK_NAME is missing $f" >&2; exit 1; }
     done
   fi
