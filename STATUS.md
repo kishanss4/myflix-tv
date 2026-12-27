@@ -1,6 +1,8 @@
 # Status (saved 2026-12-20, branch feat/7movies, not pushed)
 
 ## Now
+- NetOut (original site) is back as `configs/netout.yaml` at https://netout-app.pages.dev/home, first in the picker; smoke test passes.
+- 7movies.la now shows a Cloudflare human check, so the test browser can't load it: exported as UNTESTED (it passed before the check).
 - One TV app with a site picker (`configs/all.yaml`) and one app per site.
 - **Fixed: every APK built on Windows before this was broken** (assets stored as `tv\tv.js`, so no TV layer,
   phone remote page or ad list). `build.sh` now adds assets itself and fails if one is missing.
