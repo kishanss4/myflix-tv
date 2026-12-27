@@ -1,8 +1,8 @@
 # Site config for the TV app. Read by tools/gen_site_config.py at build time:
 #   ./build.sh tv --config configs/7movies.yaml   (this file is the default)
 
-name: NetOut
-applicationId: com.netout.tv
+name: 7Movies
+applicationId: com.sevenmovies.tv
 icon: configs/icons/7movies      # folder holding mipmap-*/ic_launcher.png
 
 home: https://7movies.la/
